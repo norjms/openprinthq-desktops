@@ -1,4 +1,4 @@
-# openprinthq-orcaslicer
+# OrcaSlicer desktop (openprinthq-orcaslicer)
 
 OrcaSlicer in the browser for OpenPrintHQ: [linuxserver.io's OrcaSlicer image](https://github.com/linuxserver/docker-orcaslicer)
 (OrcaSlicer in a Selkies web desktop), restyled to look like the rest of OpenPrintHQ, and able to open files the
@@ -10,7 +10,7 @@ H3C fixes), OrcaSlicer itself comes from that release's AppImage for each archit
 network plug-in that `custom-cont-init.d/50-obn-plugins` installs into each person's OrcaSlicer at start-up. The
 image is then tagged with the fork's version and linuxserver.io's build number, such as `2.6.0-ls54`.
 
-This repository holds no copy of the upstream image. It holds the steps that restyle a published
+This folder holds no copy of the upstream image. It holds the steps that restyle a published
 linuxserver.io release, and the build applies them to the release named in `upstream.env`:
 
 | File | What it is |
@@ -34,7 +34,7 @@ linuxserver.io release, and the build applies them to the release named in `upst
 | The web desktop's file panel page (download and upload) | Selkies' pink palette, light and dark | openprinthq-ui colours over the page gradient, dark only, 22px radius; same layout and words |
 | Files (`FILE_MANAGER_PATH`, `/config/Files` as OpenPrintHQ sets it) | Uploads and downloads in `~/Desktop` | At each start: `Files` and `Files/Exports` exist and belong to the desktop's user, as does a `Send to hub` folder mounted there (never its contents); OrcaSlicer's file dialogs get bookmarks for Files, Library, Exports, Send to hub and Shared when present, ahead of the person's own (which are kept); OrcaSlicer exports to `Exports` and opens from `Files` until the person picks somewhere else (only keys not yet set are added) |
 | Opening files from the farm | None | The installer mounts the desktop's inbox at `Files/From the farm`. The farm's "Open in OrcaSlicer" writes the file there and a marker `.open-<name>`; `svc-ahi-inbox` opens each marked file in the OrcaSlicer already running (or starts one when none has run for a minute), once. For that, OrcaSlicer's "single instance" is turned on at every start and `svc-ahi-bus` gives the desktop a session bus (named in labwc's `environment`) for the running OrcaSlicer to be found on. `From the farm` gets a bookmark too. |
-| Web addresses (sign-in pages, help links) | `HARDEN_DESKTOP` takes `xdg-open` away, so OrcaSlicer's "open in browser" does nothing and its sign-ins (Orca Cloud, SimplyPrint, 3DPrinterOS, and the Google and other social accounts they offer) cannot start | `ahi-open-url` opens http and https addresses, and nothing else, in upstream's Firefox. It is `xdg-open`, `$BROWSER` (also in labwc's `environment`, which OrcaSlicer starts from) and the default handler for web addresses (`/etc/xdg/mimeapps.list`), so the sign-in page opens in the desktop and its `http://localhost` answer reaches OrcaSlicer. Firefox runs with policies: no `file://` pages, no developer tools or `about:config`, no saved passwords (a desktop can be shared), downloads to `Files`. It starts through `ahi-firefox`, which shares the person's sign-ins with their other desktops when the installer mounts a sign-ins folder at `/ahi-browser` (OPHQ-163, `ahi_signins.py`, the same as openprinthq-desktops'). |
+| Web addresses (sign-in pages, help links) | `HARDEN_DESKTOP` takes `xdg-open` away, so OrcaSlicer's "open in browser" does nothing and its sign-ins (Orca Cloud, SimplyPrint, 3DPrinterOS, and the Google and other social accounts they offer) cannot start | `ahi-open-url` opens http and https addresses, and nothing else, in upstream's Firefox. It is `xdg-open`, `$BROWSER` (also in labwc's `environment`, which OrcaSlicer starts from) and the default handler for web addresses (`/etc/xdg/mimeapps.list`), so the sign-in page opens in the desktop and its `http://localhost` answer reaches OrcaSlicer. Firefox runs with policies: no `file://` pages, no developer tools or `about:config`, no saved passwords (a desktop can be shared), downloads to `Files`. It starts through `ahi-firefox`, which shares the person's sign-ins with their other desktops when the installer mounts a sign-ins folder at `/ahi-browser` (OPHQ-163, `ahi_signins.py`, the same as the other desktops' `common/files/browser/ahi_signins.py`). |
 
 ### Left out: needs OrcaSlicer source changes
 
@@ -86,7 +86,7 @@ https://github.com/linuxserver/docker-orcaslicer vX.Y.Z-lsN`; move the three ima
 
 ## Building
 
-From the repository root. linuxserver.io publishes this image for amd64 and arm64 (the `v2.5.1-ls51` index pinned in `upstream.env` carries
+From the repository root. linuxserver.io publishes this image for amd64 and arm64 (the `v2.5.3-ls54` index pinned in `upstream.env` carries
 both), so it is built for both. The build reads its arguments from `upstream.env`:
 
 ```sh
@@ -100,56 +100,44 @@ docker buildx build -f apps/orcaslicer/Dockerfile --platform linux/amd64,linux/a
 IMAGE=openprinthq-orcaslicer:local apps/orcaslicer/tests/run.sh
 ```
 
-Published images are `ghcr.io/norjms/openprinthq-orcaslicer`, tagged `sha-<commit>`, the upstream version
-(`2.5.1-ls51`), the OrcaSlicer version (`2.5.1`) and `latest`. Installs pin an image by digest.
+Published images are `ghcr.io/norjms/openprinthq-orcaslicer`. `orcaslicer-publish.yml` tags each one
+`sha-<commit>`, the upstream version from `upstream.env` (`2.5.3-ls54`), its OrcaSlicer version (`2.5.3`) and
+`latest`. While the `ORCA_FORK_*` lines are set, the image installations run is the release build's, tagged with
+the fork's version and linuxserver.io's build number (`2.6.0-ls54`). Installs pin an image by tag and digest.
 
 ## How the installer serves it
 
-At `/apps/orcaslicer/` of the hub's name, behind Authelia, like the farm. The container is not published on
-any port; Caddy reaches it on the stack network.
+At `/apps/orcaslicer/` of the hub's name, behind Authelia, like the farm (the installer's `components.py`,
+`caddy.py` and `authelia.py`). The image is pinned by tag and digest
+(`ghcr.io/norjms/openprinthq-orcaslicer:2.6.0-ls54@sha256:<digest>`). The container is not published on any
+port: it sits on an internal network of its own, which only Caddy joins besides it, and reaches the internet
+only through its router (`orcaslicer-egress`). With a desktop for each person, Caddy sends the path to that
+person's own desktop by the login Authelia answers with.
+
+Its environment:
 
 ```yaml
-orcaslicer:
-  image: ghcr.io/norjms/openprinthq-orcaslicer:sha-<short>@sha256:<digest>
-  environment:
-    PUID: "1000"
-    PGID: "1000"
-    TZ: <the installation's time zone>
-    SUBFOLDER: /apps/orcaslicer/     # Selkies serves its page and its websocket (api) under this path
-    TITLE: OrcaSlicer
-    HARDEN_DESKTOP: "true"           # no terminal, no sudo, no xdg-open; the desktop is reachable from the web
-    NO_GAMEPAD: "true"
-    NO_WEBCAM: "true"
-  volumes:
-    - orcaslicer-config:/config      # OrcaSlicer's profiles and projects
-  shm_size: 1gb
-  labels:
-    artisanhub.managed: orcaslicer
+PUID: "1000"
+PGID: "1000"
+TZ: Etc/UTC
+SUBFOLDER: /apps/orcaslicer/       # Selkies serves its page and its websocket (api) under this path
+TITLE: OrcaSlicer
+DASHBOARD: artisanhub-dashboard    # the page in the OpenPrintHQ look
+HARDEN_DESKTOP: "true"             # no terminal, no sudo, no xdg-open; the desktop is reachable from the web
+NO_GAMEPAD: "true"
+NO_WEBCAM: "true"
+SELKIES_MODE: websockets           # picture and input over the websocket the proxy forwards, no WebRTC
+SELKIES_ENABLE_DUAL_MODE: "false"
+FILE_MANAGER_PATH: /config/Files
 ```
 
-Caddy (path kept whole, so Selkies' `SUBFOLDER` matches it):
-
-```caddy
-redir /apps/orcaslicer /apps/orcaslicer/ 308
-handle /apps/orcaslicer/* {
-  forward_auth authelia:9091 {
-    uri /api/authz/forward-auth
-    copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
-  }
-  reverse_proxy orcaslicer:3000
-}
-```
+with OrcaSlicer's settings and projects on a `/config` volume, the hub's library read-only at `Files/Library`,
+`Files/Send to hub` and `Files/From the farm` as above, and 1 GB of shared memory.
 
 Port 3000 is Selkies' plain HTTP port, meant to sit behind a proxy; Caddy gives the browser the secure context
-Selkies needs. Authelia's rule list gains one rule beside the farm's, for the hub's name:
-
-```yaml
-- domain: <hub name>
-  resources: ['^/apps/orcaslicer([/?].*)?$']
-  policy: one_factor
-```
-
-Give it the same `subject` the farm's rule has, if the farm's rule names one, so the same people reach both.
+Selkies needs. Authelia's rule for `^/apps/orcaslicer([/?].*)?$` on the hub's name (`one_factor`) lets in the
+`hub-admins` and `openprinthq-owners` groups and `orcaslicer-users`, the group the hub's owner gives the desktop
+to on People.
 
 The hub's Slicing pages link to `/apps/orcaslicer/`.
 

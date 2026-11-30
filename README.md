@@ -29,12 +29,13 @@ two places at once.
 | Bambu Suite | Laser crafting | Wine on linuxserver.io `baseimage-selkies`; Bambu Lab's installer at first start | `apps/bambusuite` |
 | xTool Studio | Laser crafting | Wine on linuxserver.io `baseimage-selkies`; xTool's installer at first start, and its first-run questions asked by the desktop | `apps/xtoolstudio` |
 | eufyMake Studio | Graphic art | Wine on linuxserver.io `baseimage-selkies`; eufyMake's installer at first start | `apps/eufymakestudio` |
-| OrcaSlicer | 3D printing | linuxserver.io `orcaslicer`, followed daily and released on its own (below) | `apps/orcaslicer` |
+| OrcaSlicer | 3D printing | linuxserver.io `orcaslicer`, followed daily and released on its own (below); OrcaSlicer itself from the `norjms/OrcaSlicer` fork while `upstream.env` names one | `apps/orcaslicer` |
 
 ## OrcaSlicer
 
 OrcaSlicer's desktop came from its own repository, `openprinthq-orcaslicer`, which this one now is: the
-desktops were merged in and the repository renamed (OPHQ-165), so the old address still works. It keeps its own
+other desktops were merged in from the earlier `openprinthq-desktops` repository (now archived as
+`norjms/openprinthq-desktops-premerge`) and this repository renamed (OPHQ-165), so the old address still works. It keeps its own
 layout under `apps/orcaslicer` (see [its README](apps/orcaslicer/README.md)) and its own release flow:
 
 - `orcaslicer-upstream.yml` follows linuxserver.io's OrcaSlicer releases every day and moves `apps/orcaslicer/upstream.env`.

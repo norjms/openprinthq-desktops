@@ -101,9 +101,12 @@ IMAGE=openprinthq-orcaslicer:local apps/orcaslicer/tests/run.sh
 ```
 
 Published images are `ghcr.io/norjms/openprinthq-orcaslicer`. `orcaslicer-publish.yml` tags each one
-`sha-<commit>`, the upstream version from `upstream.env` (`2.5.3-ls54`), its OrcaSlicer version (`2.5.3`) and
-`latest`. While the `ORCA_FORK_*` lines are set, the image installations run is the release build's, tagged with
-the fork's version and linuxserver.io's build number (`2.6.0-ls54`). Installs pin an image by tag and digest.
+`sha-<commit>`, `latest`, the OrcaSlicer version in the image and that version with linuxserver.io's build number.
+Without the `ORCA_FORK_*` lines that is the upstream version from `upstream.env` (`2.5.3-ls54` and `2.5.3`); while
+they are set it is the fork's version (`2.6.0-ls54` and `2.6.0`), the same tags `build/release.sh` gives the release
+build. With a fork, the farm's slicing service at that version must already be published (from `farm/slicer` in
+norjms/openprinthq), because there is no OrcaSlicer release for the workflow to build it from. Installs pin an image
+by tag and digest.
 
 ## How the installer serves it
 

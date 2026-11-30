@@ -1,0 +1,22 @@
+#!/usr/bin/with-contenv bash
+# Install the Linux Open Bamboo build into OrcaSlicer's plugin folder and
+# point the copied obn.env at Linux paths. Prints no file contents.
+[ -d /opt/obn ] || exit 0
+C=/config/.config/OrcaSlicer
+P="$C/plugins"
+mkdir -p "$P"
+for v in "" _02.03.00 _02.08.01 _02.08.04 _02.09.01; do
+  install -m 0755 /opt/obn/libbambu_networking.so "$P/libbambu_networking${v}.so"
+done
+install -m 0755 /opt/obn/libBambuSource.so /opt/obn/liblive555.so "$P/"
+if [ -f "$C/obn.env" ]; then
+  [ -f "$C/obn.env.from-printfarm01" ] || cp -p "$C/obn.env" "$C/obn.env.from-printfarm01"
+  sed -i -E -e 's/\r$//' \
+    -e 's#^(OBN_LAN_TLS_PEER_[0-9_]+)=[A-Za-z]:[\\/].*[\\/]certs[\\/]#\1=/config/.config/OrcaSlicer/certs/#' \
+    -e 's#^OBN_LAN_TLS_CA_FILE=[A-Za-z]:[\\/].*#OBN_LAN_TLS_CA_FILE=/opt/orcaslicer/resources/cert/printer.cer#' \
+    "$C/obn.env"
+fi
+chown -R abc:abc "$C"
+find "$C" -type d -exec chmod 700 {} +
+find "$C" -type f ! -path "$P/*" -exec chmod 600 {} +
+echo "**** obn plugins installed: $(ls "$P" | tr '\n' ' ') ****"

@@ -56,7 +56,9 @@ class Pins(unittest.TestCase):
         env = dict(line.split("=", 1) for line in (REPO / "upstream.env").read_text().splitlines()
                    if line and not line.startswith("#"))
         docker = (REPO / "Dockerfile").read_text()
-        for key in ("ORCASLICER_IMAGE", "ORCASLICER_VERSION", "ORCASLICER_DIGEST", "FONTSOURCE_VERSION"):
+        keys = ["ORCASLICER_IMAGE", "ORCASLICER_VERSION", "ORCASLICER_DIGEST", "FONTSOURCE_VERSION"]
+        keys += [key for key in env if key.startswith("ORCA_FORK_")]
+        for key in keys:
             self.assertIn(f"ARG {key}={env[key]}\n", docker, key)
 
 

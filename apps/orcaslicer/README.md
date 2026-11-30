@@ -5,6 +5,11 @@ OrcaSlicer in the browser for OpenPrintHQ: [linuxserver.io's OrcaSlicer image](h
 farm sends it (B49). OrcaSlicer keeps every control, layout, icon and word. Only colours and fonts change, and
 only where they are read from files at run time; OrcaSlicer's source is not changed or rebuilt.
 
+While `upstream.env` names a fork's release (the `ORCA_FORK_*` lines, now James's norjms/OrcaSlicer for the Bambu Lab
+H3C fixes), OrcaSlicer itself comes from that release's AppImage for each architecture, with the Linux Open Bamboo
+network plug-in that `custom-cont-init.d/50-obn-plugins` installs into each person's OrcaSlicer at start-up. The
+image is then tagged with the fork's version and linuxserver.io's build number, such as `2.6.0-ls54`.
+
 This repository holds no copy of the upstream image. It holds the steps that restyle a published
 linuxserver.io release, and the build applies them to the release named in `upstream.env`:
 

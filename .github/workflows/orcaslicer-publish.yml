@@ -36,6 +36,7 @@ jobs:
     outputs:
       tag: ${{ steps.v.outputs.tag }}
       orca: ${{ steps.v.outputs.orca }}
+      fork: ${{ steps.v.outputs.fork }}
       sha: ${{ steps.v.outputs.sha }}
       digest: ${{ steps.push.outputs.digest }}
     steps:
@@ -47,6 +48,12 @@ jobs:
           set -euo pipefail
           . apps/orcaslicer/upstream.env
           tag="${ORCASLICER_VERSION#v}"
+          # With the ORCA_FORK_* lines set, OrcaSlicer in the image is the fork's release, not linuxserver.io's,
+          # so the tags name the fork's version with linuxserver.io's build number (as build/release.sh does).
+          if [ -n "${ORCA_FORK_TAG:-}" ]; then
+            tag="${ORCA_FORK_VERSION}-ls${ORCASLICER_VERSION##*-ls}"
+            echo "fork=${ORCA_FORK_REPO}@${ORCA_FORK_TAG}" >> "$GITHUB_OUTPUT"
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "orca=${tag%%-ls*}" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -101,6 +108,11 @@ jobs:
              && [[ "$digest" =~ ^sha256: ]]; then
             echo "digest=$digest" >> "$GITHUB_OUTPUT"
           fi
+      - name: A fork's slicer is published with it
+        if: steps.find.outputs.digest == '' && needs.desktop.outputs.fork != ''
+        run: |
+          echo "::error::$SLICER:${{ needs.desktop.outputs.orca }} is not published. With a fork (${{ needs.desktop.outputs.fork }}) there is no OrcaSlicer release to build it from here; publish it from farm/slicer in norjms/openprinthq first."
+          exit 1
       - uses: actions/checkout@v4
         if: steps.find.outputs.digest == ''
         with:
@@ -163,6 +175,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.desktop.outputs.tag }}
           ORCA: ${{ needs.desktop.outputs.orca }}
+          FORK: ${{ needs.desktop.outputs.fork }}
           SHA: ${{ needs.desktop.outputs.sha }}
           DESKTOP_DIGEST: ${{ needs.desktop.outputs.digest }}
           SLICER_DIGEST: ${{ needs.slicer.outputs.digest }}
@@ -180,6 +193,8 @@ jobs:
           if gh release view "$name" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "release $name exists"; exit 0
           fi
+          from="built from linuxserver.io's $TAG"
+          if [ -n "$FORK" ]; then from="OrcaSlicer from $FORK on linuxserver.io's build ${TAG##*-ls}"; fi
           gh release create "$name" orcaslicer.json --repo "$GITHUB_REPOSITORY" --target "$SHA" --latest \
             --title "OrcaSlicer $ORCA desktop ($TAG, ${SHA:0:7})" \
-            --notes "OrcaSlicer $ORCA in the web desktop, built from linuxserver.io's $TAG at ${SHA:0:7}, with OpenPrintHQ Farm's slicing service at the same version. orcaslicer.json names both images by digest; OpenPrintHQ installations offer it to their people."
+            --notes "OrcaSlicer $ORCA in the web desktop, $from at ${SHA:0:7}, with OpenPrintHQ Farm's slicing service at the same version. orcaslicer.json names both images by digest; OpenPrintHQ installations offer it to their people."

@@ -27,7 +27,9 @@ OrcaSlicer
   above, at the tag of the version named in upstream.env.
 
 OpenPrintHQ Print Queue (the OrcaSlicer add-on)
-  https://github.com/norjms/openprinthq-farm (control-plane/orcaslicer-addon)
+  https://github.com/norjms/openprinthq-farm (control-plane/orcaslicer-addon), archived 2026-11-24; the farm and
+  this add-on now live in https://github.com/norjms/openprinthq (farm/control-plane/orcaslicer-addon), with the
+  farm repository's history.
   Copyright (C) 2026 James Norman. GNU Affero General Public License, version 3 or later
   (LICENSES/AGPL-3.0.txt). Copied unchanged into /opt/ahi/addon at the commit the Dockerfile names; its source
   is that file at that commit.

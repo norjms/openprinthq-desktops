@@ -75,12 +75,13 @@ RUN set -eu; \
     install -D -m 0755 /tmp/ahi-fork/custom-cont-init.d/50-obn-plugins /custom-cont-init.d/50-obn-plugins; \
     rm -rf /tmp/ahi-fork
 # Q9: the OrcaSlicer add-on (OpenPrintHQ Print Queue, AGPL-3.0) that prints to the hub's queue, from
-# openprinthq-farm at a pinned commit, checked against its hash. ahi-farm-connect installs it for the person.
-ARG ADDON_COMMIT=b1d5fd07ae219465adccafe178f3fc1039781a54
-ARG ADDON_SHA256=78ec71bb344afd2e3ed86fadcc898d1a86709150e5318b9b07f96bc01d83a172
+# norjms/openprinthq (farm/control-plane/orcaslicer-addon) at a pinned commit, checked against its hash.
+# ahi-farm-connect installs it for the person. 0.15.2: Set ready works with the shared desktop's submit key.
+ARG ADDON_COMMIT=2b03c19da6c66d6dbffd76d54d876baf60cf8c72
+ARG ADDON_SHA256=70f2c954ce909eb75d1aa5d4452e2987c73b6828992ce62c495c602e2e8ab766
 RUN mkdir -p /opt/ahi/addon \
  && curl -fsSL -o /opt/ahi/addon/openprinthq_print_queue.py \
-      "https://raw.githubusercontent.com/norjms/openprinthq-farm/${ADDON_COMMIT}/control-plane/orcaslicer-addon/plugin/openprinthq_print_queue.py" \
+      "https://raw.githubusercontent.com/norjms/openprinthq/${ADDON_COMMIT}/farm/control-plane/orcaslicer-addon/plugin/openprinthq_print_queue.py" \
  && echo "${ADDON_SHA256}  /opt/ahi/addon/openprinthq_print_queue.py" | sha256sum -c - \
  && chmod 644 /opt/ahi/addon/openprinthq_print_queue.py
 COPY apps/orcaslicer/convert /tmp/ahi-convert

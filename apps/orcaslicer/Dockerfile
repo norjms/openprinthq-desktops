@@ -73,6 +73,7 @@ RUN set -eu; \
     mkdir -p /opt/obn && tar -xzf obn.tgz -C /opt/obn && rm -f obn.tgz; \
     chmod 755 /opt/obn && chmod 644 /opt/obn/*.so; \
     install -D -m 0755 /tmp/ahi-fork/custom-cont-init.d/50-obn-plugins /custom-cont-init.d/50-obn-plugins; \
+    install -D -m 0755 /tmp/ahi-fork/ahi-bambu-cloud /usr/local/bin/ahi-bambu-cloud; \
     rm -rf /tmp/ahi-fork
 # Q9: the OrcaSlicer add-on (OpenPrintHQ Print Queue, AGPL-3.0) that prints to the hub's queue, from
 # openprinthq-farm at a pinned commit, checked against its hash. ahi-farm-connect installs it for the person.

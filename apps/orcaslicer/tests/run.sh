@@ -52,6 +52,11 @@ if [ -n "${IMAGE:-}" ]; then
     test -x /etc/s6-overlay/s6-rc.d/init-ahi-farm/run
     grep -q "^VERSION = " /opt/ahi/addon/openprinthq_print_queue.py
     grep -q "OPENPRINTHQ_API_KEY" /opt/ahi/addon/openprinthq_print_queue.py
+    # The fork build offers Bambu Cloud and opens the Open Bamboo cloud link: ahi-bambu-cloud, run by 50-obn-plugins.
+    if [ -d /opt/obn ]; then
+      test -x /usr/local/bin/ahi-bambu-cloud
+      grep -q "ahi-bambu-cloud" /custom-cont-init.d/50-obn-plugins
+    fi
     echo "image: every change in place"
   '
 fi

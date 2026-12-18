@@ -9,7 +9,7 @@ name: publish
 on:
   push:
     branches: [main]
-    paths: [apps/orcaslicer/Dockerfile, apps/orcaslicer/upstream.env, "apps/orcaslicer/convert/**"]
+    paths: [apps/orcaslicer/Dockerfile, apps/orcaslicer/upstream.env, "apps/orcaslicer/convert/**", "apps/orcaslicer/fork/**"]
   workflow_dispatch:
   workflow_call:
     inputs:

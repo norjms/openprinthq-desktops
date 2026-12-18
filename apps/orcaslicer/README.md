@@ -10,6 +10,12 @@ H3C fixes), OrcaSlicer itself comes from that release's AppImage for each archit
 network plug-in that `custom-cont-init.d/50-obn-plugins` installs into each person's OrcaSlicer at start-up. The
 image is then tagged with the fork's version and linuxserver.io's build number, such as `2.6.0-ls54`.
 
+What is the hub's alone stays out of that fork and lives here and in norjms/openprinthq: the OpenPrintHQ tab
+(the add-on `ahi-farm-connect` installs, from `farm/control-plane/orcaslicer-addon` at the commit the Dockerfile
+names), the Open Bamboo start-up step (`fork/custom-cont-init.d`), the restyle and the farm connection. The fork
+carries only OrcaSlicer changes meant for upstream (the H3C pull request branches and the like), so the hub
+takes them from its release without the fork carrying any hub code.
+
 This folder holds no copy of the upstream image. It holds the steps that restyle a published
 linuxserver.io release, and the build applies them to the release named in `upstream.env`:
 

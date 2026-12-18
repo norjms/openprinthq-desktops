@@ -16,6 +16,9 @@ if [ -f "$C/obn.env" ]; then
     -e 's#^OBN_LAN_TLS_CA_FILE=[A-Za-z]:[\\/].*#OBN_LAN_TLS_CA_FILE=/opt/orcaslicer/resources/cert/printer.cer#' \
     "$C/obn.env"
 fi
+# Bambu Cloud: offer its sign-in on OrcaSlicer's home page, and open Open Bamboo's cloud link when the
+# slicer certificate and key are in the OrcaSlicer folder. Each is set once per person (ahi-bambu-cloud).
+[ -x /usr/local/bin/ahi-bambu-cloud ] && /usr/local/bin/ahi-bambu-cloud "$C"
 chown -R abc:abc "$C"
 find "$C" -type d -exec chmod 700 {} +
 find "$C" -type f ! -path "$P/*" -exec chmod 600 {} +

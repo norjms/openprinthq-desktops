@@ -40,11 +40,11 @@ RUN apt-get update \
 # Linux Open Bamboo network plug-in and the start-up step that installs it into each person's OrcaSlicer.
 # Both are checked against their SHA-256. With ORCA_FORK_TAG empty, linuxserver.io's OrcaSlicer stays.
 ARG ORCA_FORK_REPO=norjms/OrcaSlicer
-ARG ORCA_FORK_TAG=v2.6.0-h3c-c531ebc
-ARG ORCA_FORK_COMMIT=c531ebc52bd4c4f0032c6ad6633afb88bafb6911
+ARG ORCA_FORK_TAG=v2.6.0-h3c-230a278
+ARG ORCA_FORK_COMMIT=230a2780d52c6ecffc6d9541be3eb325a24930b2
 ARG ORCA_FORK_VERSION=2.6.0
-ARG ORCA_FORK_AMD64_FILE=OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.6.0-h3c-c531ebc.AppImage
-ARG ORCA_FORK_AMD64_SHA256=5229815483f1e9d8c0e1d253a19f413c424c73403c0846196ce5a3eee30bb907
+ARG ORCA_FORK_AMD64_FILE=OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.6.0-h3c-230a278.AppImage
+ARG ORCA_FORK_AMD64_SHA256=258bda8a1fa08204d2252112087f159a4ad5149096ac0ecf86971d719c1de160
 ARG ORCA_FORK_ARM64_FILE=OrcaSlicer_Linux_AppImage_Ubuntu2404_aarch64_V2.6.0-h3c-c531ebc.AppImage
 ARG ORCA_FORK_ARM64_SHA256=0d1bb34aa73fc3432d891358d742b1e52388e30db537ca854c9213b4a6360881
 ARG ORCA_FORK_OBN_AMD64_FILE=open-bamboo-networking_02.08.04.99-d1d91e7_linux_amd64.tar.gz

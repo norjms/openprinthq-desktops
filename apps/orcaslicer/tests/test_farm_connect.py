@@ -70,10 +70,11 @@ class FarmConnect(unittest.TestCase):
         self.assertEqual(state["permissions"]["fs_read"], ["/tmp/orcaslicer_1000/orcaslicer_model/*"])
         self.assertEqual(state["permissions"]["events"], ["FsReadWrite:open"])
         # The address and key for the add-on, in OrcaSlicer's environment and nowhere in its settings.
-        env = (self.root / ".config/labwc/environment").read_text()
+        env = (self.root / ".config/ahi-farm/env").read_text()
         self.assertIn(f"OPENPRINTHQ_URL={URL}\n", env)
         self.assertIn(f"OPENPRINTHQ_API_KEY={KEY}\n", env)
         self.assertEqual(os.stat(self.root / ".config/ahi-farm/env").st_mode & 0o777, 0o600)
+        self.assertFalse((self.root / ".config/labwc/environment").exists())
         conf = json.loads((self.orca / "OrcaSlicer.conf").read_text())
         self.assertTrue(conf["app"]["use_printer_agents"])
         self.assertNotIn(KEY, (self.orca / "OrcaSlicer.conf").read_text())
@@ -176,7 +177,7 @@ class FarmConnect(unittest.TestCase):
             self.assertFalse((self.inbox / ".farm.json").exists())
             applied = json.loads((self.inbox / ".farm-applied").read_text())
             self.assertIn("error", applied)
-            self.assertFalse((self.root / ".config/labwc/environment").exists())
+            self.assertFalse((self.root / ".config/ahi-farm/env").exists())
 
     def test_names_that_are_not_file_names_are_skipped(self):
         self.connect(printers=[{"name": "x", "preset": "../../evil", "inherits": "Bambu Lab H2D 0.4 nozzle"},
@@ -191,8 +192,35 @@ class FarmConnect(unittest.TestCase):
         secret.write_text(json.dumps({"schema": 1, "url": URL, "key": KEY}))
         os.symlink(secret, self.inbox / ".farm.json")
         self.run_it()
-        self.assertFalse((self.root / ".config/labwc/environment").exists())
+        self.assertFalse((self.root / ".config/ahi-farm/env").exists())
         self.assertIn("error", json.loads((self.inbox / ".farm-applied").read_text()))
+
+    def test_the_key_leaves_the_old_labwc_environment(self):
+        old = self.root / ".config/labwc/environment"
+        old.parent.mkdir(parents=True)
+        old.write_text(f"NO_AT_BRIDGE=1\nOPENPRINTHQ_URL={URL}\nOPENPRINTHQ_API_KEY={KEY}\n")
+        self.connect()
+        self.run_it()
+        self.assertEqual(old.read_text(), "NO_AT_BRIDGE=1\n")
+        old.write_text(f"OPENPRINTHQ_URL={URL}\nOPENPRINTHQ_API_KEY={KEY}\n")
+        self.run_it()   # no new connection: put back what is needed, and still forget the old copy
+        self.assertFalse(old.exists())
+
+    def test_ahi_orca_starts_orcaslicer_with_the_address_and_key_only(self):
+        import subprocess
+        body = (HERE.parent / "convert/files/farm/ahi-orca").read_text().replace("/opt/orcaslicer/AppRun", "env")
+        launcher = self.root / "ahi-orca"
+        launcher.write_text(body)
+        os.chmod(launcher, 0o755)
+        state = self.root / ".config/ahi-farm"
+        state.mkdir(parents=True)
+        (state / "env").write_text(f"OPENPRINTHQ_URL={URL}\nOPENPRINTHQ_API_KEY={KEY}\nLD_PRELOAD=/x.so\nOPENPRINTHQ_URL2=$(id)\n")
+        out = subprocess.run([str(launcher)], env={"HOME": str(self.root), "PATH": os.environ["PATH"]},
+                             capture_output=True, text=True, check=True).stdout
+        self.assertIn(f"OPENPRINTHQ_URL={URL}\n", out)
+        self.assertIn(f"OPENPRINTHQ_API_KEY={KEY}\n", out)
+        self.assertNotIn("LD_PRELOAD", out)
+        self.assertNotIn("URL2", out)
 
 
 if __name__ == "__main__":

@@ -78,15 +78,16 @@ class Conversion(unittest.TestCase):
         self.assertIn('href="./ahi/ahi-dashboard.css"', index)
         self.assertIn("<title>OrcaSlicer</title>", index)
         self.assertTrue((self.root / convert.DASHBOARD / "ahi/ahi-dashboard.css").is_file())
-        # The upstream dashboard stays as it was, so DASHBOARD=selkies-dashboard still gives it.
+        # Selkies' own on-disk client stays as it was (init-selkies-config brands it for external hosts).
         self.assertNotIn("ahi-dashboard.css", self.read(f"{convert.DASHBOARD_SRC}/index.html"))
-        rc = self.read(convert.LABWC_RC)
-        self.assertIn("<name>ArtisanHub</name>", rc)
-        self.assertIn("<name>Manrope</name>", rc)
-        self.assertTrue((self.root / "usr/share/themes/ArtisanHub/labwc/themerc").is_file())
+        # The copy keeps every file of Selkies' client.
+        src = self.root / convert.DASHBOARD_SRC
+        for path in src.rglob("*"):
+            if path.is_file():
+                self.assertTrue((self.root / convert.DASHBOARD / path.relative_to(src)).is_file(), path)
         self.assertTrue((self.root / "usr/share/themes/ArtisanHub/gtk-3.0/gtk.css").is_file())
+        self.assertFalse((self.root / "usr/share/themes/ArtisanHub/labwc").exists())
         self.assertIn("gtk-theme-name=ArtisanHub", self.read(convert.GTK_SETTINGS))
-        self.assertIn('\\"theme_color\\": \\"#172028\\"', self.read(convert.INIT_NGINX))
         dark = re.search(r"@media \(prefers-color-scheme: dark\).*?\}\s*\}", self.read(convert.GLOBAL_CSS), re.S).group(0)
         for name, value in convert.GLOBAL_DARK.items():
             self.assertRegex(dark, r"%s\s*:\s*%s;" % (re.escape(name), re.escape(value)))
@@ -94,28 +95,33 @@ class Conversion(unittest.TestCase):
         self.assertNotRegex(guide, r"(?i)#009688|#2D2D31")
         for rel in convert.FONT_FILES:
             self.assertIn(convert.FONT_NEW, self.read(rel))
-        # The file panel's page takes the OpenPrintHQ values after Selkies' own, and is still valid Python.
-        panel = self.read(convert.FILE_PANEL)
-        self.assertLess(panel.index("--accent: #ec4899"), panel.index("--accent: #8fd3ff"))
-        compile(panel, convert.FILE_PANEL, "exec")
         s6 = self.root / convert.S6
         self.assertTrue((s6 / "init-ahi-orca/run").is_file())
         self.assertEqual((s6 / "init-ahi-orca/type").read_text().strip(), "oneshot")
         self.assertTrue((s6 / "init-config-end/dependencies.d/init-ahi-orca").exists())
         self.assertTrue((s6 / "user/contents.d/init-ahi-orca").exists())
-        for name in ("init-ahi-files",):
+        for name in ("init-ahi-files", "init-ahi-dashboard"):
             self.assertTrue((s6 / f"{name}/run").is_file())
             self.assertEqual((s6 / f"{name}/type").read_text().strip(), "oneshot")
             self.assertTrue((s6 / f"init-config-end/dependencies.d/{name}").exists())
             self.assertTrue((s6 / f"user/contents.d/{name}").exists())
-            self.assertTrue((s6 / f"{name}/dependencies.d/init-ahi-orca").exists())
-        # B49: the session bus before the desktop, and the inbox watcher after it.
-        for name in ("svc-ahi-bus", "svc-ahi-inbox"):
-            self.assertEqual((s6 / f"{name}/type").read_text().strip(), "longrun")
-            self.assertTrue((s6 / f"user/contents.d/{name}").exists())
-            self.assertTrue(os.access(s6 / f"{name}/run", os.X_OK), name)
-        self.assertTrue((s6 / "svc-de/dependencies.d/svc-ahi-bus").exists())
-        self.assertTrue((s6 / "svc-ahi-inbox/dependencies.d/svc-de").exists())
+        self.assertTrue((s6 / "init-ahi-files/dependencies.d/init-ahi-orca").exists())
+        # The page's manifest is written after Selkies brands its own copy.
+        self.assertTrue((s6 / "init-ahi-dashboard/dependencies.d/init-selkies-config").exists())
+        self.assertIn('"theme_color": "#172028"', self.read(f"{convert.S6}/init-ahi-dashboard/run"))
+        # B49: the inbox watcher after the desktop (Selkies' session, which runs the bus); no bus of our own.
+        self.assertEqual((s6 / "svc-ahi-inbox/type").read_text().strip(), "longrun")
+        self.assertTrue((s6 / "user/contents.d/svc-ahi-inbox").exists())
+        self.assertTrue(os.access(s6 / "svc-ahi-inbox/run", os.X_OK))
+        self.assertTrue((s6 / "svc-ahi-inbox/dependencies.d/svc-selkies").exists())
+        self.assertFalse((s6 / "svc-ahi-bus").exists())
+        self.assertTrue(os.access(self.root / convert.SESSION_ENV, os.X_OK))
+        self.assertIn("selkies-session-env.json", self.read(f"{convert.S6}/svc-ahi-inbox/run"))
+        # Q9: OrcaSlicer starts through ahi-orca, from the autostart and from the inbox watcher.
+        self.assertTrue(os.access(self.root / convert.ORCA_LAUNCHER, os.X_OK))
+        for rel in convert.AUTOSTARTS:
+            self.assertEqual(self.read(rel).strip(), "/usr/local/bin/ahi-orca")
+        self.assertNotIn("/opt/orcaslicer/AppRun", self.read(f"{convert.S6}/svc-ahi-inbox/run"))
         self.assertIn('"single_instance": true', self.read(f"{convert.S6}/init-ahi-orca/run"))
         # Q8: web addresses open in Firefox through ahi-open-url, which stands in for the hardened desktop's xdg-open.
         for rel in (convert.OPENER, convert.XDG_OPEN, convert.FIREFOX, convert.SIGNINS):
@@ -176,17 +182,13 @@ class StopsOnMissing(unittest.TestCase):
     def test_a_changed_anchor_stops_the_conversion(self):
         root = fresh_root()
         try:
-            rc = root / convert.LABWC_RC
-            rc.write_text(rc.read_text().replace("<name>Clearlooks</name>", "<name>Other</name>"))
+            sheet = next((root / convert.DASHBOARD_SRC / "assets").glob("main-*.css"))
+            sheet.write_text(sheet.read_text().replace(".theme-pill", ".mode-pill"))
             with self.assertRaises(convert.ConvertError) as caught:
                 convert.main(["convert.py", str(root)])
-            self.assertIn(convert.LABWC_RC, str(caught.exception))
+            self.assertIn(".theme-pill", str(caught.exception))
         finally:
             shutil.rmtree(root, ignore_errors=True)
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class OpenerOpensTheWebOnly(unittest.TestCase):
@@ -217,3 +219,38 @@ class OpenerOpensTheWebOnly(unittest.TestCase):
             self.assertNotEqual(code, 0, url)
             self.assertIsNone(opened, url)
 
+
+
+class SessionEnvironment(unittest.TestCase):
+    """svc-ahi-inbox starts OrcaSlicer with the session's environment, read by ahi_session_env.py."""
+
+    def run_reader(self, body):
+        import subprocess
+        d = Path(tempfile.mkdtemp(prefix="ahi-env-"))
+        try:
+            f = d / "selkies-session-env.json"
+            f.write_text(body)
+            done = subprocess.run([sys.executable, "-I", str(REPO / "convert/files/inbox/ahi_session_env.py"), str(f)],
+                                  capture_output=True)
+            return done.returncode, done.stdout
+        finally:
+            shutil.rmtree(d)
+
+    def test_reads_the_session(self):
+        code, out = self.run_reader('{"WAYLAND_DISPLAY": "wayland-0", "DBUS_SESSION_BUS_ADDRESS": "unix:path=/x/bus",'
+                                    ' "PWD": "/run", "lower": "x", "N": 1}')
+        self.assertEqual(code, 0)
+        pairs = out.split(b"\0")
+        self.assertIn(b"WAYLAND_DISPLAY", pairs)
+        self.assertIn(b"unix:path=/x/bus", pairs)
+        self.assertNotIn(b"PWD", pairs)
+        self.assertNotIn(b"lower", pairs)
+        self.assertNotIn(b"N", pairs)
+
+    def test_refuses_what_is_not_an_object(self):
+        for body in ("[]", "not json", ""):
+            self.assertEqual(self.run_reader(body), (1, b""), body)
+
+
+if __name__ == "__main__":
+    unittest.main()

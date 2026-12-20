@@ -9,8 +9,8 @@
 # The defaults are upstream.env's values, so a plain "docker build -f apps/orcaslicer/Dockerfile ." builds the pinned image; the tests
 # check the two agree.
 ARG ORCASLICER_IMAGE=lscr.io/linuxserver/orcaslicer
-ARG ORCASLICER_VERSION=v2.5.3-ls54
-ARG ORCASLICER_DIGEST=sha256:01d0e15856503dbe398e99375cc08f881648c710c44d29b70e4cab0aa41812c2
+ARG ORCASLICER_VERSION=v2.5.4-ls59
+ARG ORCASLICER_DIGEST=sha256:ef90c34a98c8c4f93f8f2ea0dc5443c9f63a8fe656af8c2c093181a9de77e04d
 
 # The web fonts for the desktop's page (Manrope, Sora, JetBrains Mono), from the fontsource packages.
 FROM node:22-alpine AS fonts
@@ -30,9 +30,12 @@ RUN npm pack --silent "@fontsource/manrope@${FONTSOURCE_VERSION}" "@fontsource/s
 
 FROM ${ORCASLICER_IMAGE}:${ORCASLICER_VERSION}@${ORCASLICER_DIGEST}
 ARG ORCASLICER_VERSION
-# Manrope and JetBrains Mono for OrcaSlicer's own windows (GTK and labwc), from Debian (SIL OFL 1.1).
+# Manrope and JetBrains Mono for OrcaSlicer's own windows (GTK), from Debian (SIL OFL 1.1). nftables for the
+# installer's egress rules: the desktop's router runs this image, and each desktop gets its route and rules
+# (manager.egress in openprinthq-installer); linuxserver.io's Selkies 2 images no longer ship it.
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y fonts-manrope fonts-jetbrains-mono \
+      nftables \
  && fc-cache -f \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/* /var/tmp/* /tmp/*
@@ -90,8 +93,13 @@ COPY apps/orcaslicer/convert /tmp/ahi-convert
 COPY --from=fonts /fonts /tmp/ahi-convert/files/dashboard/fonts
 RUN python3 /tmp/ahi-convert/convert.py / && rm -rf /tmp/ahi-convert
 COPY LICENSE apps/orcaslicer/NOTICE LICENSES /usr/share/doc/openprinthq-orcaslicer/
-# Q8: web addresses OrcaSlicer opens go to the desktop's Firefox (convert.py's browser step).
-ENV DASHBOARD=artisanhub-dashboard \
+# The OpenPrintHQ page: Selkies 2 serves this folder in place of the web client inside its binary. DASHBOARD
+# stays for installers that still set it (Selkies 2 reads it only for the "wish" layout). The desktop's window
+# manager keeps to its dark scheme. Q8: web addresses OrcaSlicer opens go to the desktop's Firefox (convert.py's
+# browser step).
+ENV SELKIES_WEB_ROOT=/usr/share/selkies/artisanhub-dashboard \
+    SELKIES_COLOR_SCHEME=dark \
+    DASHBOARD=artisanhub-dashboard \
     TITLE=OrcaSlicer \
     BROWSER=/usr/local/bin/ahi-open-url
 LABEL org.opencontainers.image.title="openprinthq-orcaslicer" \

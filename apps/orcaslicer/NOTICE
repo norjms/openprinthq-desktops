@@ -8,14 +8,15 @@ its own licence, which this repository and the image keep.
 linuxserver.io docker-orcaslicer
   https://github.com/linuxserver/docker-orcaslicer
   Copyright (C) linuxserver.io. GNU General Public License, version 3 (LICENSE).
-  The image's base, its start-up scripts, its window manager settings (defaults/labwc.xml) and its web server
-  set-up (etc/s6-overlay/s6-rc.d/init-nginx/run) are linuxserver.io's; convert/convert.py changes the last two
-  as described in it. This repository's own files are offered under the same licence, GPL-3.0 (LICENSE).
+  The image's base and its start-up scripts are linuxserver.io's; convert/convert.py changes its two autostart
+  files (defaults/autostart, defaults/autostart_wayland) as described in it. This repository's own files are
+  offered under the same licence, GPL-3.0 (LICENSE).
 
 Selkies
   https://github.com/selkies-project/selkies
-  The web desktop and its dashboard (usr/share/selkies), Mozilla Public License 2.0 as published with it.
-  The OpenPrintHQ dashboard is a copy of Selkies' own with one stylesheet added; Selkies' files are not changed.
+  The web desktop server (Selkies 2, /usr/bin/selkies and /opt/selkies) and its web client (usr/share/selkies),
+  Mozilla Public License 2.0 as published with it. The OpenPrintHQ page is a copy of Selkies' web client with
+  one stylesheet added; Selkies' files are not changed.
 
 OrcaSlicer
   https://github.com/OrcaSlicer/OrcaSlicer

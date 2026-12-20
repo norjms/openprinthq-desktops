@@ -1,14 +1,18 @@
 # OrcaSlicer desktop (openprinthq-orcaslicer)
 
 OrcaSlicer in the browser for OpenPrintHQ: [linuxserver.io's OrcaSlicer image](https://github.com/linuxserver/docker-orcaslicer)
-(OrcaSlicer in a Selkies web desktop), restyled to look like the rest of OpenPrintHQ, and able to open files the
+(OrcaSlicer in a Selkies 2 web desktop), restyled to look like the rest of OpenPrintHQ, and able to open files the
 farm sends it (B49). OrcaSlicer keeps every control, layout, icon and word. Only colours and fonts change, and
 only where they are read from files at run time; OrcaSlicer's source is not changed or rebuilt.
 
 While `upstream.env` names a fork's release (the `ORCA_FORK_*` lines, now James's norjms/OrcaSlicer for the Bambu Lab
 H3C fixes), OrcaSlicer itself comes from that release's AppImage for each architecture, with the Linux Open Bamboo
 network plug-in that `custom-cont-init.d/50-obn-plugins` installs into each person's OrcaSlicer at start-up. The
-image is then tagged with the fork's version and linuxserver.io's build number, such as `2.6.0-ls54`.
+image is then tagged with the fork's version and linuxserver.io's build number, such as `2.6.0-ls59`.
+
+Since `v2.5.4-ls59` linuxserver.io builds the image on Selkies 2: one compiled server (`/usr/bin/selkies`) with its
+web client inside it, its own window manager (no labwc or openbox), its own session bus, and no nginx. The
+conversion below is written for that base.
 
 What is the hub's alone stays out of that fork and lives here and in norjms/openprinthq: the OpenPrintHQ tab
 (the add-on `ahi-farm-connect` installs, from `farm/control-plane/orcaslicer-addon` at the commit the Dockerfile
@@ -23,7 +27,7 @@ linuxserver.io release, and the build applies them to the release named in `upst
 |---|---|
 | `upstream.env` | The upstream image built from: its version tag, the digest that tag must be, and the linuxserver/docker-orcaslicer commit it was built from. Also the fontsource version for the web fonts. |
 | `convert/convert.py` | The restyle, as a script. Each edit names the exact text it changes and stops the build if a release no longer has it. |
-| `convert/files/` | Files added to the image: the dashboard stylesheet, the labwc and GTK themes, GTK's settings, a start-up step that turns on OrcaSlicer's dark mode for a new `/config`, and one that sets up Files. |
+| `convert/files/` | Files added to the image: the page stylesheet, the GTK theme and settings, the start-up steps (OrcaSlicer's dark mode for a new `/config`, Files, the page's manifest, the browser, the farm), the farm inbox watcher and OrcaSlicer's launcher (`ahi-orca`). |
 | `Dockerfile` | Takes the pinned image, adds the fonts, runs the conversion. |
 | `tests/` | `run.sh` takes every file the conversion edits out of the pinned image and tests the conversion on them (they fail if the image lacks one); with `IMAGE=` set it also checks a built image. Needs Docker (`DOCKER="sudo docker"` where the user is not in the docker group) and Python 3. |
 
@@ -31,17 +35,16 @@ linuxserver.io release, and the build applies them to the release named in `upst
 
 | Where | Before | After |
 |---|---|---|
-| Web desktop page (Selkies dashboard) | Selkies' pink and violet toolbar, Inter, light and dark modes | A copy of the dashboard, `artisanhub-dashboard`, selected with `DASHBOARD`: openprinthq-ui colours (accent `#8fd3ff`, page `#172028`), a glass toolbar with a 28px radius, Manrope with Sora for the wordmark, dark only (the light-mode switch is hidden). Selkies' own `selkies-dashboard` is untouched, so `DASHBOARD=selkies-dashboard` brings it back. |
-| Page install colours (manifest) | `#000000` | `#172028` |
-| Window title bar (labwc) | Clearlooks | Theme `OpenPrintHQ`: page colour, text `#f1f6fa`, Manrope bold, accent on hover |
+| Web desktop page (Selkies web client) | Selkies' pink and violet toolbar, Inter, light and dark modes | A copy of Selkies' on-disk client (`/usr/share/selkies/web`), `artisanhub-dashboard`, which the image serves with `SELKIES_WEB_ROOT`: openprinthq-ui colours (accent `#8fd3ff`, page `#172028`) on the toolbar, its menus, dialogs and the Files panel, a glass toolbar with a 28px radius, Manrope with Sora for the wordmark, dark only (the light-mode switch is hidden). Without `SELKIES_WEB_ROOT` Selkies serves its own client from inside its binary. |
+| Page install colours (manifest) | `#000000` | `#172028` (`init-ahi-dashboard`) |
+| Window title bar (Selkies' window manager) | Light or dark, as the browser asks | Dark (`SELKIES_COLOR_SCHEME=dark`). Selkies' window manager reads no theme files, so it keeps Selkies' own dark colours; OrcaSlicer's main window, alone on the desktop, has no title bar of the window manager's. |
 | OrcaSlicer's native controls (GTK 3) | Adwaita, light | Theme `OpenPrintHQ`: Adwaita dark under the openprinthq-ui colours, Manrope 10 (`/etc/gtk-3.0/settings.ini`) |
 | OrcaSlicer's dark mode | Off | On for a new `/config` (an existing `OrcaSlicer.conf` is never changed) |
 | OrcaSlicer's web pages (home, setup wizard, dialogs) | Orca's dark values (`#2d2d31`, `#009688` ...) | The canvas's colour map: panel `#273642`, sidebar `rgba(255,255,255,0.08)` on `#172028`, accent `#8fd3ff` with dark text on it, text `#f1f6fa`, muted `rgba(236,243,248,0.75)`, field `rgba(20,30,38,0.5)` with a 0.2 white line, error `#e66767`; font Manrope |
-| The web desktop's file panel page (download and upload) | Selkies' pink palette, light and dark | openprinthq-ui colours over the page gradient, dark only, 22px radius; same layout and words |
 | Files (`FILE_MANAGER_PATH`, `/config/Files` as OpenPrintHQ sets it) | Uploads and downloads in `~/Desktop` | At each start: `Files` and `Files/Exports` exist and belong to the desktop's user, as does a `Send to hub` folder mounted there (never its contents); OrcaSlicer's file dialogs get bookmarks for Files, Library, Exports, Send to hub and Shared when present, ahead of the person's own (which are kept); OrcaSlicer exports to `Exports` and opens from `Files` until the person picks somewhere else (only keys not yet set are added) |
 | Bambu Lab printers (fork build) | OrcaSlicer 2.6 offers only Orca Cloud on a new `/config` (its `cloud_providers` gets `bbl` only when the network plug-in was there before its first start), and Open Bamboo keeps the cloud closed (`block_cloud = 1`). Behind the installer's egress router OrcaSlicer cannot reach printers on the local network, so it saw no Bambu Lab printer at all | `ahi-bambu-cloud`, run by `50-obn-plugins` at each start, adds `bbl` to `cloud_providers` once per person, so the Bambu Cloud sign-in shows on the home page (a person who turns it off in Preferences keeps it off). When the person's OrcaSlicer folder holds Bambu's `slicer_cert.pem` and `slicer_key.pem` (never in the image), it also sets `block_cloud = 0` and `client_name = BambuStudio` in `obn.conf` once, so signed commands reach printers through Bambu's cloud MQTT with Developer Mode off |
-| Opening files from the farm | None | The installer mounts the desktop's inbox at `Files/From the farm`. The farm's "Open in OrcaSlicer" writes the file there and a marker `.open-<name>`; `svc-ahi-inbox` opens each marked file in the OrcaSlicer already running (or starts one when none has run for a minute), once. For that, OrcaSlicer's "single instance" is turned on at every start and `svc-ahi-bus` gives the desktop a session bus (named in labwc's `environment`) for the running OrcaSlicer to be found on. `From the farm` gets a bookmark too. |
-| Web addresses (sign-in pages, help links) | `HARDEN_DESKTOP` takes `xdg-open` away, so OrcaSlicer's "open in browser" does nothing and its sign-ins (Orca Cloud, SimplyPrint, 3DPrinterOS, and the Google and other social accounts they offer) cannot start | `ahi-open-url` opens http and https addresses, and nothing else, in upstream's Firefox. It is `xdg-open`, `$BROWSER` (also in labwc's `environment`, which OrcaSlicer starts from) and the default handler for web addresses (`/etc/xdg/mimeapps.list`), so the sign-in page opens in the desktop and its `http://localhost` answer reaches OrcaSlicer. Firefox runs with policies: no `file://` pages, no developer tools or `about:config`, no saved passwords (a desktop can be shared), downloads to `Files`. It starts through `ahi-firefox`, which shares the person's sign-ins with their other desktops when the installer mounts a sign-ins folder at `/ahi-browser` (OPHQ-163, `ahi_signins.py`, the same as the other desktops' `common/files/browser/ahi_signins.py`). |
+| Opening files from the farm | None | The installer mounts the desktop's inbox at `Files/From the farm`. The farm's "Open in OrcaSlicer" writes the file there and a marker `.open-<name>`; `svc-ahi-inbox` opens each marked file in the OrcaSlicer already running (or starts one when none has run for a minute), once. For that, OrcaSlicer's "single instance" is turned on at every start; Selkies runs the session's bus, and `svc-ahi-inbox` starts OrcaSlicer with the session's environment (`selkies-session-env.json` in the runtime folder, read by `ahi_session_env.py`) so it finds the running one. `From the farm` gets a bookmark too. |
+| Web addresses (sign-in pages, help links) | `HARDEN_DESKTOP` takes `xdg-open` away, so OrcaSlicer's "open in browser" does nothing and its sign-ins (Orca Cloud, SimplyPrint, 3DPrinterOS, and the Google and other social accounts they offer) cannot start | `ahi-open-url` opens http and https addresses, and nothing else, in upstream's Firefox. It is `xdg-open`, `$BROWSER` (in the image's environment, which Selkies starts the session with) and the default handler for web addresses (`/etc/xdg/mimeapps.list`), so the sign-in page opens in the desktop and its `http://localhost` answer reaches OrcaSlicer. Firefox runs with policies: no `file://` pages, no developer tools or `about:config`, no saved passwords (a desktop can be shared), downloads to `Files`. It starts through `ahi-firefox`, which shares the person's sign-ins with their other desktops when the installer mounts a sign-ins folder at `/ahi-browser` (OPHQ-163, `ahi_signins.py`, the same as the other desktops' `common/files/browser/ahi_signins.py`). |
 
 ### Left out: needs OrcaSlicer source changes
 
@@ -60,13 +63,9 @@ colour table from openprinthq-ui's generated C++ header:
 
 Also seen, and left as upstream shows it:
 
-- The setup wizard's window is maximised by the web desktop while its page keeps its fixed size, so the window's
-  own background (set in OrcaSlicer's C++, white) shows to the right of and below the page. The page itself is
-  dark. A fix is the fork's (the dialog's background colour) or the window manager not maximising that dialog,
-  which would change upstream behaviour, so neither is done here.
-- OrcaSlicer draws its own title row (menu, undo, Calibration, window buttons) under the web desktop's title
-  bar, as upstream does. Turning the web desktop's title bar off (`NO_DECOR`) is linuxserver.io's switch and is
-  left to the installer to decide.
+- OrcaSlicer draws its own title row (menu, undo, Calibration, window buttons). On Selkies 2 its main window is
+  alone on the desktop, maximised and without the window manager's title bar; dialogs such as the setup wizard
+  open in their own size with the window manager's dark title bar.
 - The light values of the wizard's per-page sheets (`guide/<n>/*.css`) are unchanged; they only show when
   OrcaSlicer's dark mode is off.
 - The Selkies logo in the toolbar keeps its own colours (icons are not changed).
@@ -93,7 +92,7 @@ https://github.com/linuxserver/docker-orcaslicer vX.Y.Z-lsN`; move the three ima
 
 ## Building
 
-From the repository root. linuxserver.io publishes this image for amd64 and arm64 (the `v2.5.3-ls54` index pinned in `upstream.env` carries
+From the repository root. linuxserver.io publishes this image for amd64 and arm64 (the `v2.5.4-ls59` index pinned in `upstream.env` carries
 both), so it is built for both. The build reads its arguments from `upstream.env`:
 
 ```sh
@@ -109,8 +108,8 @@ IMAGE=openprinthq-orcaslicer:local apps/orcaslicer/tests/run.sh
 
 Published images are `ghcr.io/norjms/openprinthq-orcaslicer`. `orcaslicer-publish.yml` tags each one
 `sha-<commit>`, `latest`, the OrcaSlicer version in the image and that version with linuxserver.io's build number.
-Without the `ORCA_FORK_*` lines that is the upstream version from `upstream.env` (`2.5.3-ls54` and `2.5.3`); while
-they are set it is the fork's version (`2.6.0-ls54` and `2.6.0`), the same tags `build/release.sh` gives the release
+Without the `ORCA_FORK_*` lines that is the upstream version from `upstream.env` (`2.5.4-ls59` and `2.5.4`); while
+they are set it is the fork's version (`2.6.0-ls59` and `2.6.0`), the same tags `build/release.sh` gives the release
 build. With a fork, the farm's slicing service at that version must already be published (from `farm/slicer` in
 norjms/openprinthq), because there is no OrcaSlicer release for the workflow to build it from. Installs pin an image
 by tag and digest.
@@ -119,7 +118,7 @@ by tag and digest.
 
 At `/apps/orcaslicer/` of the hub's name, behind Authelia, like the farm (the installer's `components.py`,
 `caddy.py` and `authelia.py`). The image is pinned by tag and digest
-(`ghcr.io/norjms/openprinthq-orcaslicer:2.6.0-ls54@sha256:<digest>`). The container is not published on any
+(`ghcr.io/norjms/openprinthq-orcaslicer:2.6.0-ls59@sha256:<digest>`). The container is not published on any
 port: it sits on an internal network of its own, which only Caddy joins besides it, and reaches the internet
 only through its router (`orcaslicer-egress`). With a desktop for each person, Caddy sends the path to that
 person's own desktop by the login Authelia answers with.
@@ -130,9 +129,9 @@ Its environment:
 PUID: "1000"
 PGID: "1000"
 TZ: Etc/UTC
-SUBFOLDER: /apps/orcaslicer/       # Selkies serves its page and its websocket (api) under this path
+SUBFOLDER: /apps/orcaslicer/       # Selkies serves its page, its websocket and /api/health under this path
 TITLE: OrcaSlicer
-DASHBOARD: artisanhub-dashboard    # the page in the OpenPrintHQ look
+DASHBOARD: artisanhub-dashboard    # older images' page switch; the image itself sets SELKIES_WEB_ROOT
 HARDEN_DESKTOP: "true"             # no terminal, no sudo, no xdg-open; the desktop is reachable from the web
 NO_GAMEPAD: "true"
 NO_WEBCAM: "true"

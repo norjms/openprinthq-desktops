@@ -14,8 +14,9 @@ it again), because OrcaSlicer rewrites its settings when it quits and reads prin
    so is reading the sliced files OrcaSlicer hands it for Print and Send (OrcaSlicer's own per-user temp folder,
    orcaslicer_<uid>/orcaslicer_model) together with the "FsReadWrite:open" event, an open that names no file
    (a descriptor already opened): without them OrcaSlicer asks on every send and the first one fails.
-2. The address and key go into the environment OrcaSlicer starts with (OPENPRINTHQ_URL, OPENPRINTHQ_API_KEY):
-   the add-on fills a blank address and key from them, and never saves or syncs them.
+2. The address and key go into the environment OrcaSlicer starts with (OPENPRINTHQ_URL, OPENPRINTHQ_API_KEY),
+   kept in ~/.config/ahi-farm/env, which ahi-orca reads when it starts OrcaSlicer: the add-on fills a blank address
+   and key from them, and never saves or syncs them.
 3. "Use printer agents instead of print hosts" is turned on, once: a person who turns it off again keeps that.
 4. One printer per farm printer, "<name> - OpenPrintHQ Farm", inheriting OrcaSlicer's own printer, with the add-on
    as its printer agent. Kept out of Orca account sync until someone changes it; never replaced once there.
@@ -48,6 +49,7 @@ FILES = Path(os.environ.get("FILE_MANAGER_PATH") or ROOT / "Files")
 INBOX = FILES / "From the farm"
 ORCA = ROOT / ".config" / "OrcaSlicer"
 STATE = ROOT / ".config" / "ahi-farm"
+# Where the address and key went while the desktop ran labwc (before Selkies 2): taken out again, never written.
 LABWC_ENV = ROOT / ".config" / "labwc" / "environment"
 ADDON = Path(os.environ.get("AHI_FARM_ADDON", "/opt/ahi/addon/openprinthq_print_queue.py"))
 USER = os.environ.get("AHI_FARM_USER", "abc")
@@ -234,12 +236,21 @@ def write_environment(url: str, key: str) -> None:
     STATE.mkdir(parents=True, exist_ok=True)
     os.chmod(STATE, 0o700)
     write_atomic(STATE / "env", f"{ENV_URL}={url}\n{ENV_KEY}={key}\n", 0o600)
-    lines = []
-    if LABWC_ENV.is_file() and not LABWC_ENV.is_symlink():
-        lines = [ln for ln in LABWC_ENV.read_text(encoding="utf-8").splitlines()
-                 if not ln.startswith((ENV_URL + "=", ENV_KEY + "="))]
-    lines += [f"{ENV_URL}={url}", f"{ENV_KEY}={key}"]
-    write_atomic(LABWC_ENV, "\n".join(lines) + "\n", 0o600)
+    forget_labwc_environment()
+
+
+def forget_labwc_environment() -> None:
+    """The key out of labwc's environment file, where it went before Selkies 2; the file goes once nothing is left."""
+    if not LABWC_ENV.is_file() or LABWC_ENV.is_symlink():
+        return
+    lines = LABWC_ENV.read_text(encoding="utf-8").splitlines()
+    kept = [ln for ln in lines if not ln.startswith((ENV_URL + "=", ENV_KEY + "="))]
+    if kept == lines:
+        return
+    if any(ln.strip() for ln in kept):
+        write_atomic(LABWC_ENV, "\n".join(kept) + "\n", 0o600)
+    else:
+        LABWC_ENV.unlink()
 
 
 def orca_conf():

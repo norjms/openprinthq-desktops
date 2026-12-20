@@ -10,7 +10,9 @@ it again), because OrcaSlicer rewrites its settings when it quits and reads prin
 
 1. The OrcaSlicer add-on (OpenPrintHQ Print Queue, AGPL-3.0, from openprinthq, in /opt/ahi/addon) is
    installed in orca_plugins, unless the person's own copy is newer or one from Orca Cloud is there. Its
-   permission to reach the farm's address is granted, as a person would grant it once at its first start.
+   permission to reach the farm's address is granted, as a person would grant it once at its first start, and
+   so is reading the sliced files OrcaSlicer hands it for Print and Send (OrcaSlicer's own per-user temp folder,
+   orcaslicer_<uid>/orcaslicer_model): without it OrcaSlicer asks on every send and the first one fails.
 2. The address and key go into the environment OrcaSlicer starts with (OPENPRINTHQ_URL, OPENPRINTHQ_API_KEY):
    the add-on fills a blank address and key from them, and never saves or syncs them.
 3. "Use printer agents instead of print hosts" is turned on, once: a person who turns it off again keeps that.
@@ -32,6 +34,7 @@ from __future__ import annotations
 import errno
 import json
 import os
+import pwd
 import re
 import shutil
 import sys
@@ -71,6 +74,18 @@ def log(msg: str) -> None:
 
 def version_tuple(v: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", v or "")[:4]) or (0,)
+
+
+def sliced_files_tree() -> str:
+    """The folder tree OrcaSlicer keeps the sliced plates it hands a printer agent in: its per-user temp folder
+    (wxFileName::GetTempDir() + "/orcaslicer_<uid>", per_user_temp_dir in OrcaSlicer) and in it orcaslicer_model.
+    A trailing "/*" is OrcaSlicer's tree grant: the folder and everything below it, reading only."""
+    try:
+        uid = pwd.getpwnam(USER).pw_uid
+    except KeyError:
+        uid = os.getuid()
+    base = os.environ.get("AHI_FARM_ORCA_TEMP") or f"/tmp/orcaslicer_{uid}"
+    return f"{base.rstrip('/')}/orcaslicer_model/*"
 
 
 def addon_version(text: str) -> str:
@@ -197,6 +212,9 @@ def install_addon(url: str) -> str:
     for host in (origin(url), "https://openprinthq.com"):
         if host and host not in perms["network_http"]:
             perms["network_http"].append(host)
+    sliced = sliced_files_tree()
+    if sliced not in perms["fs_read"]:
+        perms["fs_read"].append(sliced)
     perms["threading"] = True
     perms.setdefault("full_access", False)
     state["permissions"] = perms

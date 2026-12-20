@@ -35,7 +35,7 @@ class FarmConnect(unittest.TestCase):
 
     def run_it(self):
         env = dict(os.environ, AHI_CONFIG_ROOT=str(self.root), FILE_MANAGER_PATH=str(self.root / "Files"),
-                   AHI_FARM_ADDON=str(self.addon))
+                   AHI_FARM_ADDON=str(self.addon), AHI_FARM_ORCA_TEMP="/tmp/orcaslicer_1000")
         return subprocess.run([sys.executable, "-I", str(SCRIPT), "apply"], env=env, capture_output=True, text=True,
                               check=True)
 
@@ -66,6 +66,9 @@ class FarmConnect(unittest.TestCase):
         self.assertTrue(state["enabled"])
         self.assertIn("http://hub.example.com", state["permissions"]["network_http"])
         self.assertTrue(state["permissions"]["threading"])
+        # reading the sliced plates OrcaSlicer hands the add-on, without a prompt on every send
+        self.assertEqual(state["permissions"]["fs_read"], ["/tmp/orcaslicer_1000/orcaslicer_model/*"])
+        self.assertEqual(state["permissions"]["events"], ["FsReadWrite:open"])
         # The address and key for the add-on, in OrcaSlicer's environment and nowhere in its settings.
         env = (self.root / ".config/labwc/environment").read_text()
         self.assertIn(f"OPENPRINTHQ_URL={URL}\n", env)
@@ -101,6 +104,8 @@ class FarmConnect(unittest.TestCase):
         self.assertFalse(state["enabled"])                                  # turned off by the person: stays off
         self.assertEqual(state["permissions"]["network_http"],
                          ["https://x.org", "http://hub.example.com", "https://openprinthq.com"])
+        self.assertEqual(state["permissions"]["fs_read"], ["/tmp/orcaslicer_1000/orcaslicer_model/*"])
+        self.assertEqual(state["permissions"]["events"], ["FsReadWrite:open"])
 
     def _legacy(self, machine, name, inherits, **changes):
         """A printer this script made before the rename, as it wrote it."""

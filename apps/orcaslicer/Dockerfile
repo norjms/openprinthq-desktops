@@ -77,9 +77,10 @@ RUN set -eu; \
     rm -rf /tmp/ahi-fork
 # Q9: the OrcaSlicer add-on (OpenPrintHQ Print Queue, AGPL-3.0) that prints to the hub's queue, from
 # norjms/openprinthq (farm/control-plane/orcaslicer-addon) at a pinned commit, checked against its hash.
-# ahi-farm-connect installs it for the person. 0.15.2: Set ready works with the shared desktop's submit key.
-ARG ADDON_COMMIT=2b03c19da6c66d6dbffd76d54d876baf60cf8c72
-ARG ADDON_SHA256=70f2c954ce909eb75d1aa5d4452e2987c73b6828992ce62c495c602e2e8ab766
+# ahi-farm-connect installs it for the person. 0.16.0: the OpenPrintHQ panel (Send held or into a project), project
+# versions, one job per plate; 0.16.1 does not upload the same plate into a version again after a restart.
+ARG ADDON_COMMIT=c755b31e11a525fc94ad8a55f18e76f84833ca74
+ARG ADDON_SHA256=eb150995edf3893088f42127350339aad2b551e0ccaee21310ac80a92f767f29
 RUN mkdir -p /opt/ahi/addon \
  && curl -fsSL -o /opt/ahi/addon/openprinthq_print_queue.py \
       "https://raw.githubusercontent.com/norjms/openprinthq/${ADDON_COMMIT}/farm/control-plane/orcaslicer-addon/plugin/openprinthq_print_queue.py" \

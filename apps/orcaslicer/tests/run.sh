@@ -15,24 +15,25 @@ if [ -n "${IMAGE:-}" ]; then
   echo "checking $IMAGE"
   $docker run --rm --entrypoint /bin/bash "$IMAGE" -c '
     set -e
-    test "$DASHBOARD" = artisanhub-dashboard
-    d=/usr/share/selkies/artisanhub-dashboard
+    test "$SELKIES_WEB_ROOT" = /usr/share/selkies/artisanhub-dashboard
+    test "$SELKIES_COLOR_SCHEME" = dark
+    d=$SELKIES_WEB_ROOT
     grep -q "ahi/ahi-dashboard.css" $d/index.html
+    test -x /etc/s6-overlay/s6-rc.d/init-ahi-dashboard/run
     for f in manrope-latin-400-normal manrope-latin-600-normal sora-latin-500-normal jetbrains-mono-latin-400-normal; do
       test -s $d/ahi/fonts/$f.woff2
     done
-    grep -q "<name>ArtisanHub</name>" /defaults/labwc.xml
-    test -s /usr/share/themes/ArtisanHub/labwc/themerc
     test -s /usr/share/themes/ArtisanHub/gtk-3.0/gtk.css
     grep -q "gtk-theme-name=ArtisanHub" /etc/gtk-3.0/settings.ini
     fc-list | grep -qi manrope
     fc-list | grep -qi "jetbrains mono"
     test -x /etc/s6-overlay/s6-rc.d/init-ahi-orca/run
     test -x /etc/s6-overlay/s6-rc.d/init-ahi-files/run
-    test -x /etc/s6-overlay/s6-rc.d/svc-ahi-bus/run
     test -x /etc/s6-overlay/s6-rc.d/svc-ahi-inbox/run
-    test -e /etc/s6-overlay/s6-rc.d/svc-de/dependencies.d/svc-ahi-bus
-    grep -q "openprinthq-ui.s glass-dark values" /lsiopy/lib/python3.13/site-packages/selkies/stream_server.py
+    test -e /etc/s6-overlay/s6-rc.d/svc-ahi-inbox/dependencies.d/svc-selkies
+    test -x /usr/local/lib/ahi/ahi_session_env.py
+    # The egress rules the installer sets (router and desktop) need nftables in the image.
+    command -v nft > /dev/null
     grep -q "#8fd3ff" /opt/orcaslicer/resources/web/include/global.css
     test -s /usr/share/doc/openprinthq-orcaslicer/NOTICE
     test -x /usr/local/bin/ahi-open-url

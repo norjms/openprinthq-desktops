@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# OpenPrintHQ (Q9): starts OrcaSlicer with the farm's address and key (OPENPRINTHQ_URL, OPENPRINTHQ_API_KEY), which
+# the OpenPrintHQ add-on fills a blank address and key from. ahi-farm-connect keeps them in the person's own
+# ~/.config/ahi-farm/env; read as values, never run, and only these two names. The desktop's autostart and
+# svc-ahi-inbox start OrcaSlicer through this.
+env_file="${HOME:-/config}/.config/ahi-farm/env"
+if [[ -f "${env_file}" && ! -L "${env_file}" && -r "${env_file}" ]]; then
+  while IFS='=' read -r k v; do
+    case "${k}" in
+      OPENPRINTHQ_URL|OPENPRINTHQ_API_KEY) [[ "${v}" =~ ^[A-Za-z0-9._~:/-]+$ ]] && export "${k}=${v}" ;;
+    esac
+  done < "${env_file}"
+fi
+exec /opt/orcaslicer/AppRun "$@"

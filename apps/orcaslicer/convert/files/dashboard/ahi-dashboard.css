@@ -1,5 +1,5 @@
-/* OpenPrintHQ look for the Selkies dashboard around OrcaSlicer: openprinthq-ui v0.1.0 values (dist/theme.css).
-   Loaded after Selkies' own stylesheet; it changes colours, fonts and radii only, never what is on the page. */
+/* OpenPrintHQ look for the Selkies web client around OrcaSlicer: openprinthq-ui v0.1.0 values (dist/theme.css).
+   Loaded after Selkies' own stylesheets; it changes colours, fonts and radii only, never what is on the page. */
 
 @font-face { font-family: Manrope; font-style: normal; font-weight: 400; font-display: swap; src: url(./fonts/manrope-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: Manrope; font-style: normal; font-weight: 500; font-display: swap; src: url(./fonts/manrope-latin-500-normal.woff2) format("woff2"); }
@@ -27,8 +27,57 @@
 }
 
 /* The page behind the stream (seen while it connects and at the edges of a scaled desktop). */
-html, body, #app, .video-container { background: var(--ah-page-gradient) fixed, var(--ah-page) !important; }
+html, body, #app, #root { background: var(--ah-page-gradient) fixed, var(--ah-page) !important; }
 body { font-family: var(--ah-font-sans) !important; color: var(--ah-text); }
+
+/* Selkies 2's page palette (its menus, dialogs, the file panel and the toolbar layouts), light and dark alike:
+   OpenPrintHQ is dark only. The translucency setting mixes the *-solid colours, so those are set too. */
+:root, :root.dark, .dark, :host {
+  --font-sans: var(--ah-font-sans) !important;
+  --font-mono: var(--ah-font-mono) !important;
+  --default-font-family: var(--ah-font-sans) !important;
+  --radius: 0.875rem !important;
+  --background: #172028 !important;
+  --background-solid: #172028 !important;
+  --foreground: #f1f6fa !important;
+  --card: #26343f !important;
+  --card-solid: #26343f !important;
+  --card-foreground: #f1f6fa !important;
+  --popover: #26343f !important;
+  --popover-solid: #26343f !important;
+  --popover-foreground: #f1f6fa !important;
+  --primary: #8fd3ff !important;
+  --primary-foreground: #1d2a34 !important;
+  --primary-text: #bfe6ff !important;
+  --primary-hover: #bfe6ff !important;
+  --secondary: #3d4a55 !important;
+  --secondary-foreground: #f1f6fa !important;
+  --muted: #1e2a34 !important;
+  --muted-foreground: rgba(236,243,248,0.85) !important;
+  --accent: #3d4a55 !important;
+  --accent-foreground: #f1f6fa !important;
+  --destructive: #e66767 !important;
+  --destructive-foreground: #ffd0d0 !important;
+  --border: rgba(255,255,255,0.12) !important;
+  --input: rgba(255,255,255,0.2) !important;
+  --range-track: rgba(255,255,255,0.2) !important;
+  --ring: #8fd3ff !important;
+  --chart-1: #8fd3ff !important;
+  --chart-2: #ffb38a !important;
+  --stat-series-1: #8fd3ff !important;
+  --stat-series-2: #ffb38a !important;
+  --stat-good: #9be28f !important;
+  --stat-warn: #ffb38a !important;
+  --sidebar: #26343f !important;
+  --sidebar-foreground: #f1f6fa !important;
+  --sidebar-primary: #8fd3ff !important;
+  --sidebar-primary-foreground: #1d2a34 !important;
+  --sidebar-accent: #3d4a55 !important;
+  --sidebar-accent-foreground: #f1f6fa !important;
+  --sidebar-border: rgba(255,255,255,0.12) !important;
+  --sidebar-ring: #8fd3ff !important;
+  color-scheme: dark;
+}
 
 /* Selkies' dark and light palettes both become the OpenPrintHQ one: OpenPrintHQ is dark only. */
 .sidebar, .stream-strip, .sidebar-skin, :root[data-layout=default] [data-slot=dialog-content],

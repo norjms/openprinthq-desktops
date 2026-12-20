@@ -1,0 +1,23 @@
+#!/usr/bin/with-contenv bash
+# OpenPrintHQ: the web desktop's page (SELKIES_WEB_ROOT, the image's copy of Selkies' web client) gets its install
+# manifest and icons at each start, as init-selkies-config does for Selkies' own copy, in the page colour.
+WEB="${SELKIES_WEB_ROOT:-/usr/share/selkies/artisanhub-dashboard}"
+[[ -f "${WEB}/index.html" ]] || exit 0
+if [[ -f /usr/share/selkies/www/icon.png ]]; then
+  cp /usr/share/selkies/www/icon.png "${WEB}/favicon.ico"
+  cp /usr/share/selkies/www/icon.png "${WEB}/icon.png"
+fi
+title="${TITLE:-OrcaSlicer}"
+python3 - "${WEB}/manifest.json" "${title}" "${SUBFOLDER:-/}" <<'PY'
+import json, sys
+path, title, start = sys.argv[1], sys.argv[2], sys.argv[3]
+manifest = {
+    "name": title, "short_name": title, "manifest_version": 2, "version": "1.0.0", "display": "fullscreen",
+    "background_color": "#172028", "theme_color": "#172028",
+    "icons": [{"src": "icon.png", "type": "image/png", "sizes": "180x180"}],
+    "start_url": start,
+}
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(manifest, f, indent=2)
+PY
+echo "[ahi-init] the OpenPrintHQ page is ready"

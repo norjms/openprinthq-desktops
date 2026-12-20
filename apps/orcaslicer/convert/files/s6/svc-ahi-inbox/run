@@ -10,16 +10,21 @@ if [[ ! -d "${INBOX}" ]]; then
   # No inbox mounted (an installer from before B49): nothing to watch.
   exec sleep infinity
 fi
-export HOME=/config XDG_RUNTIME_DIR="${RUNTIME}" NO_AT_BRIDGE=1
-export DBUS_SESSION_BUS_ADDRESS="unix:path=${RUNTIME}/ahi-bus"
-# The desktop's display: in Wayland mode it exists only while someone has the desktop open in a browser.
-if [[ "${PIXELFLUX_WAYLAND,,}" == "true" ]]; then
-  export WAYLAND_DISPLAY=wayland-1 DISPLAY=:0
-  display_up() { [[ -S "${RUNTIME}/${WAYLAND_DISPLAY}" ]]; }
-else
-  export DISPLAY="${DISPLAY:-:0}"
-  display_up() { [[ -S "/tmp/.X11-unix/X${DISPLAY#:}" ]]; }
-fi
+export HOME=/config XDG_RUNTIME_DIR="${RUNTIME}"
+# Selkies 2 runs the desktop's session (its bus, Wayland and Xwayland) and writes the session's environment to
+# selkies-session-env.json in the runtime folder at each start. OrcaSlicer started from here takes that
+# environment, so it joins the same display and finds the running OrcaSlicer on the same bus.
+SESSION_ENV="${RUNTIME}/selkies-session-env.json"
+session_env() {
+  [[ -f "${SESSION_ENV}" && ! -L "${SESSION_ENV}" ]] || return 1
+  local k v
+  while IFS= read -r -d '' k && IFS= read -r -d '' v; do
+    export "${k}=${v}"
+  done < <(python3 -I /usr/local/lib/ahi/ahi_session_env.py "${SESSION_ENV}")
+  [[ -n "${WAYLAND_DISPLAY:-}" ]]
+}
+# The session's display: Selkies starts it with the container, and OrcaSlicer with it.
+display_up() { session_env && [[ -S "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}" ]]; }
 started=$(date +%s)
 orca_running() { pgrep -u abc -f /opt/orcaslicer/bin/orca-slicer >/dev/null; }
 # Q9: a connection to the farm (".farm.json") is taken while OrcaSlicer is closed, as OrcaSlicer rewrites its
@@ -35,18 +40,7 @@ take_connection() {
   /usr/local/bin/ahi-farm-connect apply || true
   if display_up; then
     echo "[ahi-inbox] opening OrcaSlicer, connected to the farm"
-    (
-      # The person's own file: read as values, never run, and only these two names.
-      env_file=/config/.config/ahi-farm/env
-      if [[ -f "${env_file}" && ! -L "${env_file}" ]]; then
-        while IFS='=' read -r k v; do
-          case "${k}" in
-            OPENPRINTHQ_URL|OPENPRINTHQ_API_KEY) [[ "${v}" =~ ^[A-Za-z0-9._~:/-]+$ ]] && export "${k}=${v}" ;;
-          esac
-        done < "${env_file}"
-      fi
-      exec s6-setuidgid abc /opt/orcaslicer/AppRun
-    ) >/dev/null 2>&1 &
+    s6-setuidgid abc /usr/local/bin/ahi-orca >/dev/null 2>&1 &
     started=$(date +%s)
   fi
 }
@@ -57,7 +51,7 @@ while true; do
   markers=("${INBOX}"/.open-*)
   shopt -u nullglob
   (( ${#markers[@]} )) || continue
-  # Until the desktop is up, sent files wait: they open once someone opens it.
+  # Until the desktop is up (Selkies starts it with the container), sent files wait.
   display_up || { started=$(date +%s); continue; }
   # Wait for OrcaSlicer's own start, so a sent file joins its window rather than racing it; after a minute
   # without one (closed by the person), the file starts one.
@@ -70,6 +64,6 @@ while true; do
     file="${INBOX}/${name}"
     [[ "${name}" != */* && -f "${file}" && ! -L "${file}" ]] || continue
     echo "[ahi-inbox] opening ${name}"
-    s6-setuidgid abc /opt/orcaslicer/AppRun "${file}" >/dev/null 2>&1 &
+    s6-setuidgid abc /usr/local/bin/ahi-orca "${file}" >/dev/null 2>&1 &
   done
 done

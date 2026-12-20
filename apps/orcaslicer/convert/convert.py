@@ -7,12 +7,15 @@ Runs inside the image build (root "/"), or on a copy of the image's files for th
 every control, layout, icon and word; only colours and fonts change, and only where they are read from files
 at run time, with no change to OrcaSlicer's source:
 
-1. The web desktop's page. Selkies' dashboard is copied to a new dashboard, "artisanhub-dashboard", which the
-   image selects with DASHBOARD. The copy loads ahi-dashboard.css after Selkies' own stylesheet: Manrope and
-   Sora, the openprinthq-ui colours on the toolbar and its handle, glass panels, and no light-mode switch
-   (OpenPrintHQ is dark only). The page's install colours (manifest) become the page colour.
-2. The window manager. labwc draws the window title bar; its theme becomes "ArtisanHub" (colours from
-   openprinthq-ui, title in Manrope).
+1. The web desktop's page. Selkies 2 serves its own web client from its binary unless SELKIES_WEB_ROOT names a
+   folder; the on-disk copy of that client (usr/share/selkies/web) is copied to "artisanhub-dashboard", which
+   the image names in SELKIES_WEB_ROOT. The copy loads ahi-dashboard.css after Selkies' own stylesheets:
+   Manrope and Sora, the openprinthq-ui colours on the toolbar, its menus, dialogs and file panel, glass
+   panels, and no light-mode switch (OpenPrintHQ is dark only). init-ahi-dashboard writes the page's install
+   manifest at each start, in the page colour.
+2. The window manager. Selkies 2 manages the windows itself (no labwc) and draws its title bars in the
+   desktop's light or dark scheme; the image locks the scheme dark (SELKIES_COLOR_SCHEME). Selkies' window
+   manager reads no theme files, so the title bar keeps Selkies' own dark colours.
 3. GTK. OrcaSlicer's Linux build is wxWidgets on GTK 3, which takes native controls (text fields, lists,
    menus, dialogs, scroll bars, tooltips) from the GTK theme. The default is Adwaita, light. A theme
    "ArtisanHub" is added (Adwaita dark under the openprinthq-ui colours) and set with Manrope as the font in
@@ -24,8 +27,9 @@ at run time, with no change to OrcaSlicer's source:
 
 5. Opening files sent from the farm (B49). The installer mounts each desktop's inbox at "From the farm" in
    Files; svc-ahi-inbox opens what arrives there in the OrcaSlicer already running. That needs OrcaSlicer's
-   "single instance" on and a session bus to find the running window by: svc-ahi-bus runs one before the
-   desktop starts, and init-ahi-orca turns the setting on and names the bus in labwc's environment.
+   "single instance" on and a session bus to find the running window by: Selkies 2 runs the session's bus
+   itself and writes the session's environment to selkies-session-env.json in the runtime folder, which
+   svc-ahi-inbox starts OrcaSlicer with; init-ahi-orca turns the setting on.
 
 6. Printing to the hub's print queue (Q9). The farm leaves a connection in the inbox; ahi-farm-connect installs
    the OrcaSlicer add-on (OpenPrintHQ Print Queue, AGPL-3.0, put in /opt/ahi/addon by the Dockerfile), gives it
@@ -48,10 +52,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FILES = HERE / "files"
 
-DASHBOARD_SRC = "usr/share/selkies/selkies-dashboard"
+# Selkies 2's web client as it is on disk (the binary serves the same files from inside itself), and the copy the
+# image serves instead (SELKIES_WEB_ROOT in the Dockerfile).
+DASHBOARD_SRC = "usr/share/selkies/web"
 DASHBOARD = "usr/share/selkies/artisanhub-dashboard"
-LABWC_RC = "defaults/labwc.xml"
-INIT_NGINX = "etc/s6-overlay/s6-rc.d/init-nginx/run"
 ORCA_WEB = "opt/orcaslicer/resources/web"
 GLOBAL_CSS = f"{ORCA_WEB}/include/global.css"
 GUIDE_DARK = f"{ORCA_WEB}/guide/css/dark.css"
@@ -59,8 +63,6 @@ FONT_FILES = (f"{ORCA_WEB}/guide/css/common.css", f"{ORCA_WEB}/homepage/css/home
               f"{ORCA_WEB}/dialog/css/common.css")
 GTK_SETTINGS = "etc/gtk-3.0/settings.ini"
 S6 = "etc/s6-overlay/s6-rc.d"
-# Selkies' file panel page (the Files the desktop offers for download), built by its Python server.
-FILE_PANEL = "lsiopy/lib/python3.13/site-packages/selkies/stream_server.py"
 # The browser OrcaSlicer opens sign-in pages and links in (Q8): upstream's Firefox, our opener in front of it.
 FIREFOX_INI = "usr/lib/firefox/application.ini"
 FIREFOX_POLICIES = "usr/lib/firefox/distribution/policies.json"
@@ -76,17 +78,21 @@ MIMEAPPS = "etc/xdg/mimeapps.list"
 # Q9: prints from OrcaSlicer go to the hub's print queue, through the OrcaSlicer add-on (the Dockerfile puts it in
 # /opt/ahi/addon); ahi-farm-connect takes the farm's connection (init-ahi-farm, svc-ahi-inbox).
 FARM_CONNECT = "usr/local/bin/ahi-farm-connect"
+# B49: what svc-ahi-inbox reads the Selkies session's environment with.
+SESSION_ENV = "usr/local/lib/ahi/ahi_session_env.py"
+# Q9: OrcaSlicer's launcher, with the farm's address and key; the desktop's autostart starts OrcaSlicer through it.
+ORCA_LAUNCHER = "usr/local/bin/ahi-orca"
+AUTOSTARTS = ("defaults/autostart", "defaults/autostart_wayland")
 
 # Every upstream file the conversion reads or edits. The tests take exactly these out of the pinned image.
-EDITED = (f"{DASHBOARD_SRC}/index.html", LABWC_RC, INIT_NGINX, GLOBAL_CSS, GUIDE_DARK, FILE_PANEL,
-          FIREFOX_INI) + FONT_FILES
+EDITED = (f"{DASHBOARD_SRC}/index.html", GLOBAL_CSS, GUIDE_DARK, FIREFOX_INI) + FONT_FILES + AUTOSTARTS
 # Upstream folders the conversion adds to; they must exist.
 FOLDERS = (DASHBOARD_SRC, f"{DASHBOARD_SRC}/assets", "etc/gtk-3.0", "usr/share/themes", f"{S6}/init-config",
-           f"{S6}/init-config-end/dependencies.d", f"{S6}/user/contents.d", f"{S6}/svc-de/dependencies.d",
+           f"{S6}/init-config-end/dependencies.d", f"{S6}/user/contents.d", f"{S6}/svc-selkies/dependencies.d",
            f"{S6}/init-selkies-config", "usr/share/applications", "etc/xdg")
 
 # openprinthq-ui v0.1.0 values (dist/theme.css), and the solid colours they make over the page where a
-# native toolkit cannot blend (GTK and labwc paint opaque colours).
+# native toolkit cannot blend (GTK paints opaque colours).
 PAGE = "#172028"         # --ah-page
 PAGE_MID = "#273642"     # --ah-page-mid: window and panel background, per the canvas's colour map
 SOLID_PANEL = "#26343f"  # --ah-solid-panel
@@ -202,22 +208,29 @@ def copy_tree(src: Path, dst: Path) -> None:
 def dashboard(root: Path) -> None:
     src, dst = root / DASHBOARD_SRC, root / DASHBOARD
     text(root, f"{DASHBOARD_SRC}/index.html")
-    sheets = sorted((src / "assets").glob("index-*.css"))
-    if len(sheets) != 1:
-        raise ConvertError(f"convert: {DASHBOARD_SRC}/assets: expected one index-*.css, found {len(sheets)}")
-    sheet = str(sheets[0].relative_to(root))
+    # Selkies' own sheets: main-*.css (the toolbar's palette) and src-*.css (the page's, its menus and dialogs).
+    found = {}
+    for name in ("main", "src"):
+        sheets = sorted((src / "assets").glob(f"{name}-*.css"))
+        if len(sheets) != 1:
+            raise ConvertError(f"convert: {DASHBOARD_SRC}/assets: expected one {name}-*.css, found {len(sheets)}")
+        found[name] = str(sheets[0].relative_to(root))
     # The selectors and variables ahi-dashboard.css restyles.
+    sheet = found["main"]
     need(root, sheet, ".sidebar,.stream-strip,.sidebar-skin,:root[data-layout=default] [data-slot=dialog-content]{--sk-accent:")
     need(root, sheet, ":root:not(.dark) .sidebar,:root:not(.dark) .sidebar-skin,")
     for anchor in (".sidebar h2{", ".theme-pill", ".toggle-indicator{background-color:var(--sk-accent",
-                   ".sidebar-section-header h3{", ".action-button", "--sk-wordmark-from", "--sk-surface-inset"):
+                   ".sidebar-section-header h3", ".action-button", "--sk-wordmark-from", "--sk-surface-inset"):
         need(root, sheet, anchor)
+    for anchor in ("--font-sans:", "--primary:", "--background-solid:", "--card-solid:", "--popover-solid:",
+                   "--sidebar-primary:", ".dark{"):
+        need(root, found["src"], anchor)
     if dst.exists():
         shutil.rmtree(dst)
     shutil.copytree(src, dst, symlinks=True)
     rel = f"{DASHBOARD}/index.html"
     edit(root, rel, "<title>Selkies</title>", "<title>OrcaSlicer</title>")
-    edit(root, rel, "</head>", '<link rel="stylesheet" href="./ahi/ahi-dashboard.css"></head>')
+    edit(root, rel, "</head>", '<link rel="stylesheet" crossorigin href="./ahi/ahi-dashboard.css"></head>')
     copy_tree(FILES / "dashboard", dst / "ahi")
     css = (dst / "ahi" / "ahi-dashboard.css").read_text(encoding="utf-8")
     if os.environ.get("AHI_SKIP_FONTS") != "1":
@@ -226,27 +239,32 @@ def dashboard(root: Path) -> None:
                 raise ConvertError(f"convert: font {font} is missing (the Dockerfile's fonts stage puts it there)")
 
 
-def manifest(root: Path) -> None:
-    edit(root, INIT_NGINX, '\\"background_color\\": \\"#000000\\",', f'\\"background_color\\": \\"{PAGE}\\",')
-    edit(root, INIT_NGINX, '\\"theme_color\\": \\"#000000\\",', f'\\"theme_color\\": \\"{PAGE}\\",')
-
-
 def window_manager(root: Path) -> None:
-    edit(root, LABWC_RC, "<name>Clearlooks</name>", "<name>ArtisanHub</name>")
-    edit(root, LABWC_RC, "    <cornerRadius>8</cornerRadius>\n  </theme>",
-         "    <cornerRadius>10</cornerRadius>\n"
-         '    <font place="ActiveWindow"><name>Manrope</name><size>10</size><weight>bold</weight></font>\n'
-         '    <font place="InactiveWindow"><name>Manrope</name><size>10</size><weight>bold</weight></font>\n'
-         '    <font place="MenuItem"><name>Manrope</name><size>10</size></font>\n'
-         '    <font place="OnScreenDisplay"><name>Manrope</name><size>10</size></font>\n'
-         "  </theme>")
+    """Selkies 2's window manager draws the title bars itself and reads no theme; only GTK's theme is added."""
     copy_tree(FILES / "themes", root / "usr/share/themes")
 
 
+def _settings(body: str) -> dict[str, str]:
+    """The key = value lines of a GTK settings.ini's [Settings] section."""
+    found, section = {}, None
+    for line in body.splitlines():
+        line = line.strip()
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+        elif section == "Settings" and "=" in line and not line.startswith(("#", ";")):
+            key, value = line.split("=", 1)
+            found[key.strip()] = value.strip()
+    return found
+
+
 def gtk(root: Path) -> None:
-    if (root / GTK_SETTINGS).exists():
-        raise ConvertError(f"convert: {GTK_SETTINGS}: upstream now ships one; merge the OpenPrintHQ settings into it")
-    shutil.copy2(FILES / "gtk-settings.ini", root / GTK_SETTINGS)
+    """The OpenPrintHQ settings in /etc/gtk-3.0/settings.ini: ours win, any other upstream setting stays (Selkies 2
+    images ship one that names their icon theme)."""
+    ours = _settings((FILES / "gtk-settings.ini").read_text(encoding="utf-8"))
+    target = root / GTK_SETTINGS
+    merged = _settings(target.read_text(encoding="utf-8")) if target.exists() else {}
+    merged.update(ours)
+    target.write_text("[Settings]\n" + "".join(f"{k}={v}\n" for k, v in merged.items()), encoding="utf-8")
 
 
 def orca_web(root: Path) -> None:
@@ -274,53 +292,16 @@ def orca_web(root: Path) -> None:
         edit(root, rel, FONT_OLD, FONT_NEW)
 
 
-# The file panel's page has its own copy of Selkies' palette. The OpenPrintHQ values go after it, for every
-# theme a browser may have stored (the page is dark only here, like the dashboard).
-FILE_PANEL_ANCHOR = (
-    "            --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);\n        }\n        * {\n"
-)
-FILE_PANEL_EXTRA = f"""            --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
-        }}
-        /* OpenPrintHQ: openprinthq-ui's glass-dark values, whatever theme is stored. */
-        :root, :root[data-theme], :root:not([data-theme="light"]) {{
-            --accent: {ACCENT};
-            --accent-text: {ACCENT};
-            --accent-soft: rgba(143, 211, 255, 0.14);
-            --bg: {PAGE};
-            --surface: {PAGE_MID};
-            --surface-alt: {SOLID_PANEL};
-            --border-soft: rgba(255, 255, 255, 0.16);
-            --text: {TEXT};
-            --text-muted: rgba(236, 243, 248, 0.85);
-            --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
-            --font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-            --border-radius: 22px;
-            color-scheme: dark;
-        }}
-        body {{
-            background: radial-gradient(80% 75% at 55% 35%, #3f566a, {PAGE_MID} 50%, {PAGE}) fixed;
-        }}
-        * {{
-"""
-
-
-def file_panel(root: Path) -> None:
-    edit(root, FILE_PANEL, FILE_PANEL_ANCHOR, FILE_PANEL_EXTRA)
-
-
 def dark_by_default(root: Path) -> None:
     s6 = root / S6
     copy_tree(FILES / "s6", s6)
-    for name in ("init-ahi-orca", "init-ahi-files", "init-ahi-browser", "init-ahi-farm"):
+    for name in ("init-ahi-orca", "init-ahi-files", "init-ahi-browser", "init-ahi-farm", "init-ahi-dashboard"):
         (s6 / f"init-config-end/dependencies.d/{name}").touch()
         (s6 / f"user/contents.d/{name}").touch()
         os.chmod(s6 / f"{name}/run", 0o755)
-    # B49: the session bus and the inbox watcher, longruns. The desktop starts after the bus, so OrcaSlicer finds
-    # it; the watcher after the desktop.
-    for name in ("svc-ahi-bus", "svc-ahi-inbox"):
-        (s6 / f"user/contents.d/{name}").touch()
-        os.chmod(s6 / f"{name}/run", 0o755)
-    (s6 / "svc-de/dependencies.d/svc-ahi-bus").touch()
+    # B49: the inbox watcher, a longrun after the desktop (svc-selkies, which runs the session and its bus).
+    (s6 / "user/contents.d/svc-ahi-inbox").touch()
+    os.chmod(s6 / "svc-ahi-inbox/run", 0o755)
 
 
 def browser(root: Path) -> None:
@@ -354,12 +335,19 @@ def farm(root: Path) -> None:
     """Q9: OrcaSlicer prints to the hub's print queue. The farm leaves a connection in the inbox; ahi-farm-connect
     installs the add-on, gives it the farm's address and key, and adds the farm's printers (its docstring has the
     details). init-ahi-farm runs it before OrcaSlicer starts, svc-ahi-inbox when OrcaSlicer closes."""
-    target = root / FARM_CONNECT
-    if target.exists():
-        raise ConvertError(f"convert: {FARM_CONNECT}: already in the upstream image")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(FILES / "farm" / "ahi-farm-connect", target)
-    os.chmod(target, 0o755)
+    for src, rel in ((FILES / "farm" / "ahi-farm-connect", FARM_CONNECT),
+                     (FILES / "farm" / "ahi-orca", ORCA_LAUNCHER),
+                     (FILES / "inbox" / "ahi_session_env.py", SESSION_ENV)):
+        target = root / rel
+        if target.exists():
+            raise ConvertError(f"convert: {rel}: already in the upstream image")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, target)
+        os.chmod(target, 0o755)
+    # Selkies starts the autostart (copied to a new /config's labwc or openbox folder by init-selkies-config;
+    # init-ahi-orca moves an unchanged older copy over), so OrcaSlicer gets the farm's address and key.
+    for rel in AUTOSTARTS:
+        edit(root, rel, "/opt/orcaslicer/AppRun", f"/{ORCA_LAUNCHER}")
 
 
 def main(argv: list[str]) -> None:
@@ -370,11 +358,9 @@ def main(argv: list[str]) -> None:
         if not (root / rel).is_dir():
             raise ConvertError(f"convert: {rel}/: missing from the upstream image")
     dashboard(root)
-    manifest(root)
     window_manager(root)
     gtk(root)
     orca_web(root)
-    file_panel(root)
     dark_by_default(root)
     browser(root)
     farm(root)

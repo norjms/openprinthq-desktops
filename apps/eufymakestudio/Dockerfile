@@ -32,6 +32,11 @@ RUN npm pack --silent "@fontsource/manrope@${FONTSOURCE_VERSION}" "@fontsource/s
 # The base with Wine, Firefox and the fonts installed: what the conversion is applied to, and what the tests take
 # the files it edits from (tests/run.sh builds this stage).
 FROM ${UPSTREAM_IMAGE}:${UPSTREAM_VERSION}@${UPSTREAM_DIGEST} AS prepared
+# The system's updates; a new date brings newer ones in (common/updates.sh).
+ARG OS_UPDATES=2026-12-23
+COPY common/updates.sh /tmp/updates.sh
+RUN sh /tmp/updates.sh && rm /tmp/updates.sh
+ENV START_DOCKER=false
 ARG APP_PACKAGE_VERSION=11.0.0.0~trixie-1
 # The fingerprint of WineHQ's repository signing key, as WineHQ publishes it.
 ARG WINEHQ_SIGNER=D43F640145369C51D786DDEA76F1A20FF987672F

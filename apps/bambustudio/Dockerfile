@@ -29,6 +29,11 @@ RUN npm pack --silent "@fontsource/manrope@${FONTSOURCE_VERSION}" "@fontsource/s
  && cp x/*jetbrains*/package/LICENSE /fonts/OFL-JetBrainsMono.txt
 
 FROM ${UPSTREAM_IMAGE}:${UPSTREAM_VERSION}@${UPSTREAM_DIGEST}
+# The system's updates; a new date brings newer ones in (common/updates.sh).
+ARG OS_UPDATES=2026-12-23
+COPY common/updates.sh /tmp/updates.sh
+RUN sh /tmp/updates.sh python3-setuptools && rm /tmp/updates.sh
+ENV START_DOCKER=false
 ARG UPSTREAM_VERSION
 # Manrope and JetBrains Mono for Bambu Studio's own windows (GTK and labwc), from the distribution (SIL OFL 1.1).
 RUN apt-get update \

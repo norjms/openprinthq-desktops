@@ -29,6 +29,11 @@ RUN npm pack --silent "@fontsource/manrope@${FONTSOURCE_VERSION}" "@fontsource/s
  && cp x/*jetbrains*/package/LICENSE /fonts/OFL-JetBrainsMono.txt
 
 FROM ${ORCASLICER_IMAGE}:${ORCASLICER_VERSION}@${ORCASLICER_DIGEST}
+# The system's updates; a new date brings newer ones in (common/updates.sh).
+ARG OS_UPDATES=2026-12-23
+COPY common/updates.sh /tmp/updates.sh
+RUN sh /tmp/updates.sh python3-setuptools && rm /tmp/updates.sh
+ENV START_DOCKER=false
 ARG ORCASLICER_VERSION
 # Manrope and JetBrains Mono for OrcaSlicer's own windows (GTK), from Debian (SIL OFL 1.1). nftables for the
 # installer's egress rules: the desktop's router runs this image, and each desktop gets its route and rules

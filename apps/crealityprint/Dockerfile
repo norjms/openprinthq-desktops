@@ -31,6 +31,11 @@ RUN npm pack --silent "@fontsource/manrope@${FONTSOURCE_VERSION}" "@fontsource/s
 # The base with Creality Print, Firefox and the fonts installed: what the conversion is applied to, and what the
 # tests take the files it edits from (tests/run.sh builds this stage).
 FROM ${UPSTREAM_IMAGE}:${UPSTREAM_VERSION}@${UPSTREAM_DIGEST} AS prepared
+# The system's updates; a new date brings newer ones in (common/updates.sh).
+ARG OS_UPDATES=2026-12-23
+COPY common/updates.sh /tmp/updates.sh
+RUN sh /tmp/updates.sh && rm /tmp/updates.sh
+ENV START_DOCKER=false
 ARG APP_URL=https://github.com/CrealityOfficial/CrealityPrint/releases/download/v7.3.2/CrealityPrint-V7.3.2.6412-x86_64-Release.AppImage
 ARG APP_SHA256=8bb5dc45a8dc5a3cbc8def89cfb8e36fcd19c839b77e9e8b622d97624b0ff05a
 RUN add-apt-repository ppa:xtradeb/apps \
@@ -47,6 +52,7 @@ RUN add-apt-repository ppa:xtradeb/apps \
  && find /opt/crealityprint -type d -exec chmod 755 {} + \
  && fc-cache -f \
  && localedef -i en_GB -f UTF-8 en_GB.UTF-8 \
+ && apt-get purge -y python3-setuptools \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/* /var/tmp/* /tmp/*
 COPY apps/crealityprint/root /

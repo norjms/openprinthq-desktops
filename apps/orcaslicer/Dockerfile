@@ -32,7 +32,7 @@ FROM ${ORCASLICER_IMAGE}:${ORCASLICER_VERSION}@${ORCASLICER_DIGEST}
 # The system's updates; a new date brings newer ones in (common/updates.sh).
 ARG OS_UPDATES=2026-12-23
 COPY common/updates.sh /tmp/updates.sh
-RUN sh /tmp/updates.sh && rm /tmp/updates.sh
+RUN sh /tmp/updates.sh python3-setuptools && rm /tmp/updates.sh
 ENV START_DOCKER=false
 ARG ORCASLICER_VERSION
 # Manrope and JetBrains Mono for OrcaSlicer's own windows (GTK), from Debian (SIL OFL 1.1). nftables for the

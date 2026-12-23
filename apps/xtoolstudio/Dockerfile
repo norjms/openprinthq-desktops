@@ -35,7 +35,7 @@ FROM ${UPSTREAM_IMAGE}:${UPSTREAM_VERSION}@${UPSTREAM_DIGEST} AS prepared
 # The system's updates; a new date brings newer ones in (common/updates.sh).
 ARG OS_UPDATES=2026-12-23
 COPY common/updates.sh /tmp/updates.sh
-RUN sh /tmp/updates.sh && rm /tmp/updates.sh
+RUN sh /tmp/updates.sh python3-setuptools && rm /tmp/updates.sh
 ENV START_DOCKER=false
 ARG APP_PACKAGE_VERSION=11.0.0.0~trixie-1
 ARG WINEHQ_SIGNER=D43F640145369C51D786DDEA76F1A20FF987672F

@@ -8,10 +8,11 @@ set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get -y -o Dpkg::Options::=--force-confold upgrade
-# A whole Docker engine, for running containers inside the desktop; USB printers for paper; and building Python packages.
+# A whole Docker engine, for running containers inside the desktop, and USB printers for paper. A Dockerfile names more
+# (python3-setuptools, which only builds Python packages) when its next step does not need them.
 unused=""
 for package in docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin docker-ce-rootless-extras \
-  ipp-usb python3-setuptools; do
+  ipp-usb "$@"; do
   if dpkg-query -W -f '${Status}' "$package" 2>/dev/null | grep -q '^install ok installed'; then unused="$unused $package"; fi
 done
 # shellcheck disable=SC2086

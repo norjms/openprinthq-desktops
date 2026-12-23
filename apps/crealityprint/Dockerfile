@@ -52,6 +52,7 @@ RUN add-apt-repository ppa:xtradeb/apps \
  && find /opt/crealityprint -type d -exec chmod 755 {} + \
  && fc-cache -f \
  && localedef -i en_GB -f UTF-8 en_GB.UTF-8 \
+ && apt-get purge -y python3-setuptools \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/* /var/tmp/* /tmp/*
 COPY apps/crealityprint/root /

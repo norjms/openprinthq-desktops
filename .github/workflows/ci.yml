@@ -7,6 +7,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:    # orcaslicer-upstream.yml, for its own commit to main
 
 permissions:
   contents: read

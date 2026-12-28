@@ -11,7 +11,7 @@
 # The defaults are upstream.env's values, so a plain build builds the pinned image; the tests check they agree.
 ARG UPSTREAM_IMAGE=ghcr.io/linuxserver/baseimage-selkies
 ARG UPSTREAM_VERSION=ubunturesolute
-ARG UPSTREAM_DIGEST=sha256:a191469985344bfd3fc74b18a0bc7b5cf70586a60fae1f39196b5dcf76d69b93
+ARG UPSTREAM_DIGEST=sha256:c4973383c264703f5e4f96508b661065df4d32986b37b3ebb3ed25b8660eae67
 
 FROM node:22-alpine AS fonts
 ARG FONTSOURCE_VERSION=5.3.0

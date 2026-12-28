@@ -9,8 +9,8 @@
 
 # The defaults are upstream.env's values, so a plain build builds the pinned image; the tests check they agree.
 ARG UPSTREAM_IMAGE=lscr.io/linuxserver/bambustudio
-ARG UPSTREAM_VERSION=v02.09.02.62-ls183
-ARG UPSTREAM_DIGEST=sha256:249ce317403dae972aa567d92472ab04dae87e057cfbe62c6d8b262e08ba72c1
+ARG UPSTREAM_VERSION=v02.09.02.62-ls182
+ARG UPSTREAM_DIGEST=sha256:df84a4f389c87c37a15377e112db59beb60b288072156bc70d203006984a8b3f
 
 # The web fonts for the desktop's page (Manrope, Sora, JetBrains Mono), from the fontsource packages.
 FROM node:22-alpine AS fonts

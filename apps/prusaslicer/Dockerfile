@@ -10,7 +10,7 @@
 # The defaults are upstream.env's values, so a plain build builds the pinned image; the tests check they agree.
 ARG UPSTREAM_IMAGE=ghcr.io/linuxserver/baseimage-selkies
 ARG UPSTREAM_VERSION=debiantrixie
-ARG UPSTREAM_DIGEST=sha256:8a46d5b8a7df3424f93f7a9296722d7ba02eb1e79e01a8b3a54fb05c829d2180
+ARG UPSTREAM_DIGEST=sha256:793fc3628ad6e089aecfd9f862de3ad5d9df05f1db783363c812f77d6541ccc3
 
 # The web fonts for the desktop's page (Manrope, Sora, JetBrains Mono), from the fontsource packages.
 FROM node:22-alpine AS fonts

@@ -9,8 +9,8 @@
 
 # The defaults are upstream.env's values, so a plain build builds the pinned image; the tests check they agree.
 ARG UPSTREAM_IMAGE=lscr.io/linuxserver/bambustudio
-ARG UPSTREAM_VERSION=v02.09.01.70-ls180
-ARG UPSTREAM_DIGEST=sha256:8623b30b1a1f569b3704509ef8cbfc6fa4a76876737429f7cfb6eeb9335e3ae9
+ARG UPSTREAM_VERSION=v02.09.02.62-ls182
+ARG UPSTREAM_DIGEST=sha256:df84a4f389c87c37a15377e112db59beb60b288072156bc70d203006984a8b3f
 
 # The web fonts for the desktop's page (Manrope, Sora, JetBrains Mono), from the fontsource packages.
 FROM node:22-alpine AS fonts
@@ -30,7 +30,7 @@ RUN npm pack --silent "@fontsource/manrope@${FONTSOURCE_VERSION}" "@fontsource/s
 
 FROM ${UPSTREAM_IMAGE}:${UPSTREAM_VERSION}@${UPSTREAM_DIGEST}
 # The system's updates; a new date brings newer ones in (common/updates.sh).
-ARG OS_UPDATES=2026-12-23
+ARG OS_UPDATES=2026-12-28
 COPY common/updates.sh /tmp/updates.sh
 RUN sh /tmp/updates.sh python3-setuptools && rm /tmp/updates.sh
 ENV START_DOCKER=false

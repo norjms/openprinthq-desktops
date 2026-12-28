@@ -11,7 +11,7 @@
 # The defaults are upstream.env's values, so a plain build builds the pinned image; the tests check they agree.
 ARG UPSTREAM_IMAGE=ghcr.io/linuxserver/baseimage-selkies
 ARG UPSTREAM_VERSION=ubunturesolute
-ARG UPSTREAM_DIGEST=sha256:c4973383c264703f5e4f96508b661065df4d32986b37b3ebb3ed25b8660eae67
+ARG UPSTREAM_DIGEST=sha256:a191469985344bfd3fc74b18a0bc7b5cf70586a60fae1f39196b5dcf76d69b93
 
 FROM node:22-alpine AS fonts
 ARG FONTSOURCE_VERSION=5.3.0
@@ -32,12 +32,12 @@ RUN npm pack --silent "@fontsource/manrope@${FONTSOURCE_VERSION}" "@fontsource/s
 # tests take the files it edits from (tests/run.sh builds this stage).
 FROM ${UPSTREAM_IMAGE}:${UPSTREAM_VERSION}@${UPSTREAM_DIGEST} AS prepared
 # The system's updates; a new date brings newer ones in (common/updates.sh).
-ARG OS_UPDATES=2026-12-23
+ARG OS_UPDATES=2026-12-28
 COPY common/updates.sh /tmp/updates.sh
 RUN sh /tmp/updates.sh && rm /tmp/updates.sh
 ENV START_DOCKER=false
-ARG APP_URL=https://github.com/CrealityOfficial/CrealityPrint/releases/download/v7.3.2/CrealityPrint-V7.3.2.6412-x86_64-Release.AppImage
-ARG APP_SHA256=8bb5dc45a8dc5a3cbc8def89cfb8e36fcd19c839b77e9e8b622d97624b0ff05a
+ARG APP_URL=https://github.com/CrealityOfficial/CrealityPrint/releases/download/v7.3.3/CrealityPrint-V7.3.3.6465-x86_64-Release.AppImage
+ARG APP_SHA256=24797d80a9d68642c9edcdddafea7a3bad60293757630cd7970cbec8e232df35
 RUN add-apt-repository ppa:xtradeb/apps \
  && apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
@@ -58,7 +58,7 @@ RUN add-apt-repository ppa:xtradeb/apps \
 COPY apps/crealityprint/root /
 
 FROM prepared
-ARG APP_VERSION=7.3.2
+ARG APP_VERSION=7.3.3
 COPY common /tmp/ahi/common
 COPY apps/crealityprint /tmp/ahi/apps/crealityprint
 COPY --from=fonts /fonts /tmp/ahi/common/files/dashboard/fonts

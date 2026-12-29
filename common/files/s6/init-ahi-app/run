@@ -2,8 +2,8 @@
 # OpenPrintHQ: the app's own settings, from /etc/ahi/app.env (each app's folder in openprinthq-desktops). Only a
 # new /config gets the dark mode; a settings file that exists is never rewritten wholesale, so a person's own
 # choices stay theirs. Apps that can hand a file to their running window (APP_SINGLE_INSTANCE) get that turned
-# on, and the session bus (svc-ahi-bus) named in labwc's environment, so a file sent from the farm joins the
-# open window instead of starting a second one.
+# on, so a file sent from the farm joins the open window instead of starting a second one (Selkies runs the
+# session's bus, which the app finds its window by).
 source /etc/ahi/app.env
 
 if [[ -n "${APP_CONF:-}" && -n "${APP_CONF_NEW:-}" && ! -e "${APP_CONF}" ]]; then
@@ -32,14 +32,19 @@ if [[ "${APP_SINGLE_INSTANCE:-}" == "ini" && -f "${APP_CONF}" ]]; then
   chown abc:abc "${APP_CONF}"
 fi
 
-LABWC_ENV="/config/.config/labwc/environment"
-mkdir -p "$(dirname "${LABWC_ENV}")"
-touch "${LABWC_ENV}"
-grep -v '^DBUS_SESSION_BUS_ADDRESS=' "${LABWC_ENV}" > "${LABWC_ENV}.ahi" || true
-printf 'DBUS_SESSION_BUS_ADDRESS=unix:path=%s/ahi-bus\n' "${XDG_RUNTIME_DIR:-/config/.XDG}" >> "${LABWC_ENV}.ahi"
-grep -q '^NO_AT_BRIDGE=' "${LABWC_ENV}.ahi" || printf 'NO_AT_BRIDGE=1\n' >> "${LABWC_ENV}.ahi"
-mv "${LABWC_ENV}.ahi" "${LABWC_ENV}"
-chown -R abc:abc /config/.config/labwc
+# What the image put in labwc's environment before Selkies 2 (no labwc reads it now): the bus and the browser come
+# out; the file goes when nothing else is left in it.
+LABWC_ENV=/config/.config/labwc/environment
+if [[ -f "${LABWC_ENV}" && ! -L "${LABWC_ENV}" ]]; then
+  grep -v -E '^(NO_AT_BRIDGE=1|DBUS_SESSION_BUS_ADDRESS=unix:path=.*/ahi-bus|BROWSER=/usr/local/bin/ahi-open-url)$' \
+    "${LABWC_ENV}" > "${LABWC_ENV}.ahi" || true
+  if grep -q '[^[:space:]]' "${LABWC_ENV}.ahi"; then
+    mv "${LABWC_ENV}.ahi" "${LABWC_ENV}"
+    chown abc:abc "${LABWC_ENV}"
+  else
+    rm -f "${LABWC_ENV}" "${LABWC_ENV}.ahi"
+  fi
+fi
 
 # Apps with a setup step of their own (a Wine app installing the vendor's build into /config) run it here.
 if [[ -x /etc/ahi/app-init ]]; then

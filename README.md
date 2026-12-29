@@ -49,7 +49,7 @@ layout under `apps/orcaslicer` (see [its README](apps/orcaslicer/README.md)) and
 ```
 common/restyle.py        the OpenPrintHQ restyle every app shares
 common/wine/ahi-wine-app  installs and starts a Windows app under Wine (the Wine apps)
-common/files/            what it adds: the web desktop's stylesheet, window and GTK themes, the browser
+common/files/            what it adds: the web desktop's stylesheet, the GTK theme, the browser
                          opener, and the start-up steps (s6) every desktop runs
 apps/<app>/upstream.env  the upstream image, its version tag, the digest that tag must be, and the
                          architectures it is published for (PLATFORMS)
@@ -64,7 +64,7 @@ tests/                   the tests for all of it
 ## What every desktop gets
 
 - The web desktop's page in the OpenPrintHQ colours and fonts, titled with the app's name.
-- The window manager and GTK in the OpenPrintHQ theme, Manrope as the font.
+- GTK in the OpenPrintHQ theme, Manrope as the font, and Selkies' own window manager in its dark scheme.
 - Files: the folder the web desktop's file panel serves, with the hub's library, "Send to hub", "From the
   farm", Exports and shared folders, bookmarked in every file dialog.
 - Web addresses the app opens (sign-in pages, help) go to the desktop's Firefox, http and https only.

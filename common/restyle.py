@@ -3,14 +3,15 @@
 Runs inside an image build (root "/"), or on a copy of an image's files for the tests. Only colours, fonts and
 the desktop around the app change, and only where they are read from files at run time:
 
-1. The web desktop's page: Selkies' dashboard copied to "artisanhub-dashboard" (selected with DASHBOARD) with
-   ahi-dashboard.css after Selkies' own stylesheet, and the page's install colours.
-2. The window manager: labwc's theme "ArtisanHub", title in Manrope.
-3. GTK 3: the theme "ArtisanHub" (Adwaita dark under the openprinthq-ui colours), Manrope as the font.
-4. The file panel page: the openprinthq-ui colours, dark only.
-5. The browser: web addresses the app opens go to the desktop's Firefox, through ahi-open-url.
-6. The start-up steps every app shares (common/files/s6): the app's own settings (init-ahi-app, from
-   /etc/ahi/app.env), Files, the browser, the session bus and the farm's inbox.
+1. The web desktop's page. Selkies 2 serves the web client inside its own binary unless SELKIES_WEB_ROOT names a
+   folder; the on-disk copy of that client (usr/share/selkies/web) is copied to "artisanhub-dashboard", which each
+   image names in SELKIES_WEB_ROOT, with ahi-dashboard.css after Selkies' own stylesheets (the file panel and the
+   dialogs are part of that page). init-ahi-dashboard writes the page's install colours at each start.
+2. GTK 3: the theme "ArtisanHub" (Adwaita dark under the openprinthq-ui colours), Manrope as the font. Selkies 2
+   manages the windows itself and reads no theme; each image locks it to its dark scheme (SELKIES_COLOR_SCHEME).
+3. The browser: web addresses the app opens go to the desktop's Firefox, through ahi-open-url.
+4. The start-up steps every app shares (common/files/s6): the app's own settings (init-ahi-app, from
+   /etc/ahi/app.env), Files, the page, the browser and the farm's inbox.
 
 Every edit names text that must be found a set number of times. When an upstream release changes it, or a file
 is missing, the build stops and says which, rather than guessing.
@@ -26,10 +27,9 @@ from pathlib import Path
 COMMON = Path(__file__).resolve().parent
 FILES = COMMON / "files"
 
-DASHBOARD_SRC = "usr/share/selkies/selkies-dashboard"
+# Selkies 2's web client as it is on disk, and the copy the images serve instead.
+DASHBOARD_SRC = "usr/share/selkies/web"
 DASHBOARD = "usr/share/selkies/artisanhub-dashboard"
-LABWC_RC = "defaults/labwc.xml"
-INIT_NGINX = "etc/s6-overlay/s6-rc.d/init-nginx/run"
 GTK_SETTINGS = "etc/gtk-3.0/settings.ini"
 S6 = "etc/s6-overlay/s6-rc.d"
 # Firefox as the base image has it: Mozilla's build (Ubuntu bases) or Debian's ESR.
@@ -39,23 +39,24 @@ XDG_OPEN = "usr/local/bin/xdg-open"
 # Firefox with the web sign-ins every desktop shares (OPHQ-163), and the script that merges them.
 FIREFOX = "usr/local/bin/ahi-firefox"
 SIGNINS = "usr/local/lib/ahi/ahi_signins.py"
+# What svc-ahi-inbox reads the Selkies session's environment with.
+SESSION_ENV = "usr/local/lib/ahi/ahi_session_env.py"
 # The desktop's own menus, whose Firefox item becomes ahi-firefox when they have one.
 MENUS = ("defaults/menu.xml", "defaults/menu_wayland.xml")
 BROWSER_DESKTOP = "usr/share/applications/ahi-browser.desktop"
 MIMEAPPS = "etc/xdg/mimeapps.list"
 APP_ENV = "etc/ahi/app.env"
 
-# Every upstream file the shared restyle reads or edits, and the folders it adds to. The file panel's path
-# depends on the base image's Python; file_panel_path() finds it.
-EDITED = (f"{DASHBOARD_SRC}/index.html", LABWC_RC, INIT_NGINX)
+# Every upstream file the shared restyle reads or edits, and the folders it adds to.
+EDITED = (f"{DASHBOARD_SRC}/index.html",)
 FOLDERS = (DASHBOARD_SRC, f"{DASHBOARD_SRC}/assets", "etc/gtk-3.0", "usr/share/themes", f"{S6}/init-config",
-           f"{S6}/init-config-end/dependencies.d", f"{S6}/user/contents.d", f"{S6}/svc-de/dependencies.d",
+           f"{S6}/init-config-end/dependencies.d", f"{S6}/user/contents.d", f"{S6}/svc-selkies/dependencies.d",
            f"{S6}/init-selkies-config", "usr/share/applications", "etc/xdg")
-ONESHOTS = ("init-ahi-app", "init-ahi-files", "init-ahi-browser")
-LONGRUNS = ("svc-ahi-bus", "svc-ahi-inbox")
+ONESHOTS = ("init-ahi-app", "init-ahi-files", "init-ahi-browser", "init-ahi-dashboard")
+LONGRUNS = ("svc-ahi-inbox",)
 
 # openprinthq-ui v0.1.0 values (dist/theme.css), and the solid colours they make over the page where a
-# native toolkit cannot blend (GTK and labwc paint opaque colours).
+# native toolkit cannot blend (GTK paints opaque colours).
 PAGE = "#172028"         # --ah-page
 PAGE_MID = "#273642"     # --ah-page-mid: window and panel background, per the canvas's colour map
 SOLID_PANEL = "#26343f"  # --ah-solid-panel
@@ -108,13 +109,6 @@ def copy_tree(src: Path, dst: Path) -> None:
             shutil.copy2(path, target)
 
 
-def file_panel_path(root: Path) -> str:
-    found = sorted(root.glob("lsiopy/lib/python3.*/site-packages/selkies/stream_server.py"))
-    if len(found) != 1:
-        raise ConvertError(f"convert: expected one Selkies stream_server.py, found {len(found)}")
-    return str(found[0].relative_to(root))
-
-
 def firefox_dir(root: Path) -> str:
     found = [d for d in FIREFOX_DIRS if (root / d / "application.ini").is_file()]
     if len(found) != 1:
@@ -125,7 +119,6 @@ def firefox_dir(root: Path) -> str:
 def check(root: Path) -> None:
     for rel in EDITED:
         text(root, rel)
-    file_panel_path(root)
     firefox_dir(root)
     for rel in FOLDERS:
         if not (root / rel).is_dir():
@@ -135,21 +128,29 @@ def check(root: Path) -> None:
 def dashboard(root: Path, title: str) -> None:
     src, dst = root / DASHBOARD_SRC, root / DASHBOARD
     text(root, f"{DASHBOARD_SRC}/index.html")
-    sheets = sorted((src / "assets").glob("index-*.css"))
-    if len(sheets) != 1:
-        raise ConvertError(f"convert: {DASHBOARD_SRC}/assets: expected one index-*.css, found {len(sheets)}")
-    sheet = str(sheets[0].relative_to(root))
+    # Selkies' own sheets: main-*.css (the toolbar's palette) and src-*.css (the page's, its menus and dialogs).
+    found = {}
+    for name in ("main", "src"):
+        sheets = sorted((src / "assets").glob(f"{name}-*.css"))
+        if len(sheets) != 1:
+            raise ConvertError(f"convert: {DASHBOARD_SRC}/assets: expected one {name}-*.css, found {len(sheets)}")
+        found[name] = str(sheets[0].relative_to(root))
+    # The selectors and variables ahi-dashboard.css restyles.
+    sheet = found["main"]
     need(root, sheet, ".sidebar,.stream-strip,.sidebar-skin,:root[data-layout=default] [data-slot=dialog-content]{--sk-accent:")
     need(root, sheet, ":root:not(.dark) .sidebar,:root:not(.dark) .sidebar-skin,")
     for anchor in (".sidebar h2{", ".theme-pill", ".toggle-indicator{background-color:var(--sk-accent",
-                   ".sidebar-section-header h3{", ".action-button", "--sk-wordmark-from", "--sk-surface-inset"):
+                   ".sidebar-section-header h3", ".action-button", "--sk-wordmark-from", "--sk-surface-inset"):
         need(root, sheet, anchor)
+    for anchor in ("--font-sans:", "--primary:", "--background-solid:", "--card-solid:", "--popover-solid:",
+                   "--sidebar-primary:", ".dark{"):
+        need(root, found["src"], anchor)
     if dst.exists():
         shutil.rmtree(dst)
     shutil.copytree(src, dst, symlinks=True)
     rel = f"{DASHBOARD}/index.html"
     edit(root, rel, "<title>Selkies</title>", f"<title>{title}</title>")
-    edit(root, rel, "</head>", '<link rel="stylesheet" href="./ahi/ahi-dashboard.css"></head>')
+    edit(root, rel, "</head>", '<link rel="stylesheet" crossorigin href="./ahi/ahi-dashboard.css"></head>')
     copy_tree(FILES / "dashboard", dst / "ahi")
     css = (dst / "ahi" / "ahi-dashboard.css").read_text(encoding="utf-8")
     if os.environ.get("AHI_SKIP_FONTS") != "1":
@@ -158,30 +159,14 @@ def dashboard(root: Path, title: str) -> None:
                 raise ConvertError(f"convert: font {font} is missing (the Dockerfile's fonts stage puts it there)")
 
 
-def manifest(root: Path) -> None:
-    edit(root, INIT_NGINX, '\\"background_color\\": \\"#000000\\",', f'\\"background_color\\": \\"{PAGE}\\",')
-    edit(root, INIT_NGINX, '\\"theme_color\\": \\"#000000\\",', f'\\"theme_color\\": \\"{PAGE}\\",')
-
-
-def window_manager(root: Path) -> None:
-    edit(root, LABWC_RC, "<name>Clearlooks</name>", "<name>ArtisanHub</name>")
-    edit(root, LABWC_RC, "    <cornerRadius>8</cornerRadius>\n  </theme>",
-         "    <cornerRadius>10</cornerRadius>\n"
-         '    <font place="ActiveWindow"><name>Manrope</name><size>10</size><weight>bold</weight></font>\n'
-         '    <font place="InactiveWindow"><name>Manrope</name><size>10</size><weight>bold</weight></font>\n'
-         '    <font place="MenuItem"><name>Manrope</name><size>10</size></font>\n'
-         '    <font place="OnScreenDisplay"><name>Manrope</name><size>10</size></font>\n'
-         "  </theme>")
-    copy_tree(FILES / "themes", root / "usr/share/themes")
-
-
 GTK_OURS = {"gtk-theme-name": "ArtisanHub", "gtk-application-prefer-dark-theme": "1",
             "gtk-font-name": "Manrope 10", "gtk-icon-theme-name": "Adwaita"}
 
 
 def gtk(root: Path) -> None:
-    """Our theme, font and icons in /etc/gtk-3.0/settings.ini: the file is ours where upstream has none, and
+    """The theme in /usr/share/themes. Our theme, font and icons in /etc/gtk-3.0/settings.ini: the file is ours where upstream has none, and
     upstream's (Ubuntu's Yaru, on some bases) has our four keys set where it has one; its other keys stay."""
+    copy_tree(FILES / "themes", root / "usr/share/themes")
     path = root / GTK_SETTINGS
     if not path.exists():
         shutil.copy2(FILES / "gtk-settings.ini", path)
@@ -192,40 +177,6 @@ def gtk(root: Path) -> None:
     kept = [line for line in lines[1:] if line.split("=", 1)[0].strip() not in GTK_OURS]
     ours = [f"{k}={v}" for k, v in GTK_OURS.items()]
     path.write_text("\n".join(["[Settings]", *ours, *kept]) + "\n", encoding="utf-8")
-
-
-# The file panel's page has its own copy of Selkies' palette. The OpenPrintHQ values go after it, for every
-# theme a browser may have stored (the page is dark only here, like the dashboard).
-FILE_PANEL_ANCHOR = (
-    "            --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);\n        }\n        * {\n"
-)
-FILE_PANEL_EXTRA = f"""            --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
-        }}
-        /* OpenPrintHQ: openprinthq-ui's glass-dark values, whatever theme is stored. */
-        :root, :root[data-theme], :root:not([data-theme="light"]) {{
-            --accent: {ACCENT};
-            --accent-text: {ACCENT};
-            --accent-soft: rgba(143, 211, 255, 0.14);
-            --bg: {PAGE};
-            --surface: {PAGE_MID};
-            --surface-alt: {SOLID_PANEL};
-            --border-soft: rgba(255, 255, 255, 0.16);
-            --text: {TEXT};
-            --text-muted: rgba(236, 243, 248, 0.85);
-            --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
-            --font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-            --border-radius: 22px;
-            color-scheme: dark;
-        }}
-        body {{
-            background: radial-gradient(80% 75% at 55% 35%, #3f566a, {PAGE_MID} 50%, {PAGE}) fixed;
-        }}
-        * {{
-"""
-
-
-def file_panel(root: Path) -> None:
-    edit(root, file_panel_path(root), FILE_PANEL_ANCHOR, FILE_PANEL_EXTRA)
 
 
 def startup(root: Path, app_env: str) -> None:
@@ -239,7 +190,6 @@ def startup(root: Path, app_env: str) -> None:
     for name in LONGRUNS:
         (s6 / f"user/contents.d/{name}").touch()
         os.chmod(s6 / f"{name}/run", 0o755)
-    (s6 / "svc-de/dependencies.d/svc-ahi-bus").touch()
     target = root / APP_ENV
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(app_env, encoding="utf-8")
@@ -255,6 +205,7 @@ def browser(root: Path) -> None:
     src = FILES / "browser"
     for name, rel, mode in (("ahi-open-url", OPENER, 0o755), ("ahi-open-url", XDG_OPEN, 0o755),
                             ("ahi-firefox", FIREFOX, 0o755), ("ahi_signins.py", SIGNINS, 0o755),
+                            ("../session/ahi_session_env.py", SESSION_ENV, 0o755),
                             ("ahi-browser.desktop", BROWSER_DESKTOP, 0o644), ("mimeapps.list", MIMEAPPS, 0o644),
                             ("policies.json", f"{firefox}/distribution/policies.json", 0o644)):
         target = root / rel
@@ -275,9 +226,6 @@ def apply(root: Path, title: str, app_env: str) -> None:
     """Everything shared, in order. Each app's convert.py calls this, then makes its own changes."""
     check(root)
     dashboard(root, title)
-    manifest(root)
-    window_manager(root)
     gtk(root)
-    file_panel(root)
     startup(root, app_env)
     browser(root)

@@ -20,9 +20,8 @@ import restyle as r  # noqa: E402
 TITLE = "Creality Print"
 EDITED: tuple[str, ...] = ()
 APP = "opt/crealityprint/AppRun"
-# For the tests' extraction only (from the Dockerfile's "prepared" stage); the build finds them itself.
-FILE_PANEL = "lsiopy/lib/python3.14/site-packages/selkies/stream_server.py"
-UPSTREAM_FILES = (*r.EDITED, FILE_PANEL, "usr/lib/firefox/application.ini", APP)
+# For the tests' extraction only (from the Dockerfile's "prepared" stage); the build finds Firefox itself.
+UPSTREAM_FILES = (*r.EDITED, "usr/lib/firefox/application.ini", APP)
 UPSTREAM_FOLDERS = r.FOLDERS
 
 

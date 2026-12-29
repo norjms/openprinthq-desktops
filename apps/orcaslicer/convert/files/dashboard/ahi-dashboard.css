@@ -134,6 +134,8 @@ body { font-family: var(--ah-font-sans) !important; color: var(--ah-text); }
 }
 /* Light mode is not offered. */
 .theme-pill { display: none !important; }
+/* Selkies asks scientists to cite its paper. Its license is in the NOTICE file of each image. */
+.cite-link { display: none !important; }
 
 .sidebar-section { border-radius: 18px !important; background-color: rgba(12,20,26,0.24) !important; border-color: rgba(255,255,255,0.12) !important; }
 .sidebar-section-header { border-radius: 18px; }

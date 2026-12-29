@@ -22,9 +22,8 @@ TITLE = "Bambu Suite"
 EDITED: tuple[str, ...] = ()
 WINE = "opt/wine-stable/bin/wine"
 LAUNCHER = "usr/local/bin/ahi-wine-app"
-# For the tests' extraction only (from the Dockerfile's "prepared" stage); the build finds them itself.
-FILE_PANEL = "lsiopy/lib/python3.13/site-packages/selkies/stream_server.py"
-UPSTREAM_FILES = (*r.EDITED, FILE_PANEL, "usr/lib/firefox-esr/application.ini", WINE, LAUNCHER)
+# For the tests' extraction only (from the Dockerfile's "prepared" stage); the build finds Firefox itself.
+UPSTREAM_FILES = (*r.EDITED, "usr/lib/firefox-esr/application.ini", WINE, LAUNCHER)
 UPSTREAM_FOLDERS = r.FOLDERS
 
 

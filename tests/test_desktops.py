@@ -121,20 +121,18 @@ class EachApp(unittest.TestCase):
         index = (root / restyle.DASHBOARD / "index.html").read_text()
         self.assertIn(f"<title>{title}</title>", index)
         self.assertIn("./ahi/ahi-dashboard.css", index)
-        self.assertIn("<name>ArtisanHub</name>", (root / restyle.LABWC_RC).read_text())
-        self.assertTrue((root / "usr/share/themes/ArtisanHub/labwc/themerc").is_file())
+        self.assertTrue((root / "usr/share/themes/ArtisanHub/gtk-3.0/gtk.css").is_file())
+        self.assertTrue((root / "usr/share/themes/ArtisanHub/gtk-4.0/gtk.css").is_file())
         gtk = (root / restyle.GTK_SETTINGS).read_text().splitlines()
         self.assertEqual(gtk[0], "[Settings]")
         for key, value in restyle.GTK_OURS.items():
             self.assertEqual([line for line in gtk if line.startswith(f"{key}=")], [f"{key}={value}"])
-        self.assertIn(restyle.PAGE, (root / restyle.INIT_NGINX).read_text())
-        self.assertIn("openprinthq-ui's glass-dark values", (root / restyle.file_panel_path(root)).read_text())
         s6 = root / restyle.S6
         for name in (*restyle.ONESHOTS, *restyle.LONGRUNS):
             self.assertTrue(os.access(s6 / name / "run", os.X_OK), name)
             self.assertTrue((s6 / "user/contents.d" / name).exists(), name)
         self.assertEqual((root / restyle.APP_ENV).read_text(), (REPO / "apps" / app / "app.env").read_text())
-        for rel in (restyle.OPENER, restyle.XDG_OPEN, restyle.FIREFOX, restyle.SIGNINS):
+        for rel in (restyle.OPENER, restyle.XDG_OPEN, restyle.FIREFOX, restyle.SIGNINS, restyle.SESSION_ENV):
             self.assertTrue(os.access(root / rel, os.X_OK), rel)
 
     def changes_bambustudio(self, root: Path, mod) -> None:
@@ -213,11 +211,11 @@ class EachApp(unittest.TestCase):
                 mod = load(app)
                 root = fresh_root(app)
                 try:
-                    rc = root / restyle.LABWC_RC
-                    rc.write_text(rc.read_text().replace("<name>Clearlooks</name>", "<name>Other</name>"))
+                    index = root / restyle.DASHBOARD_SRC / "index.html"
+                    index.write_text(index.read_text().replace("<title>Selkies</title>", "<title>Other</title>"))
                     with self.assertRaises(restyle.ConvertError) as caught:
                         mod.main(["convert.py", str(root)])
-                    self.assertIn(restyle.LABWC_RC, str(caught.exception))
+                    self.assertIn("index.html", str(caught.exception))
                 finally:
                     shutil.rmtree(root, ignore_errors=True)
 

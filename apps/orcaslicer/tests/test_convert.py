@@ -86,6 +86,7 @@ class Conversion(unittest.TestCase):
             if path.is_file():
                 self.assertTrue((self.root / convert.DASHBOARD / path.relative_to(src)).is_file(), path)
         self.assertTrue((self.root / "usr/share/themes/ArtisanHub/gtk-3.0/gtk.css").is_file())
+        self.assertTrue((self.root / "usr/share/themes/ArtisanHub/gtk-4.0/gtk.css").is_file())
         self.assertFalse((self.root / "usr/share/themes/ArtisanHub/labwc").exists())
         self.assertIn("gtk-theme-name=ArtisanHub", self.read(convert.GTK_SETTINGS))
         dark = re.search(r"@media \(prefers-color-scheme: dark\).*?\}\s*\}", self.read(convert.GLOBAL_CSS), re.S).group(0)

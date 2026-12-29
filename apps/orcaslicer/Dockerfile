@@ -100,10 +100,12 @@ RUN python3 /tmp/ahi-convert/convert.py / && rm -rf /tmp/ahi-convert
 COPY LICENSE apps/orcaslicer/NOTICE LICENSES /usr/share/doc/openprinthq-orcaslicer/
 # The OpenPrintHQ page: Selkies 2 serves this folder in place of the web client inside its binary. DASHBOARD
 # stays for installers that still set it (Selkies 2 reads it only for the "wish" layout). The desktop's window
-# manager keeps to its dark scheme. Q8: web addresses OrcaSlicer opens go to the desktop's Firefox (convert.py's
+# manager keeps to its dark scheme. Selkies writes its own GTK settings into the person's folder at each start, which
+# would put Adwaita's colors in place of ours; GTK_THEME stands above them. Q8: web addresses OrcaSlicer opens go to the desktop's Firefox (convert.py's
 # browser step).
 ENV SELKIES_WEB_ROOT=/usr/share/selkies/artisanhub-dashboard \
     SELKIES_COLOR_SCHEME=dark \
+    GTK_THEME=ArtisanHub \
     DASHBOARD=artisanhub-dashboard \
     TITLE=OrcaSlicer \
     BROWSER=/usr/local/bin/ahi-open-url

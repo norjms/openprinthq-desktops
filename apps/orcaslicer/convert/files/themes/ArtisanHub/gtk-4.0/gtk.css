@@ -1,0 +1,29 @@
+/* OpenPrintHQ: the GTK 3 theme's colours for the few windows made with GTK 4, such as the questions before a program
+   starts. GTK_THEME names our theme, and without this file GTK 4 falls back to its light one. */
+@import url("resource:///org/gtk/libgtk/theme/Default/Default-dark.css");
+
+window, .background, dialog, headerbar {
+  background-color: #273642;
+  color: #f1f6fa;
+}
+window { font-family: Manrope, sans-serif; }
+
+headerbar, columnview header button, listview, columnview, list, entry, textview text {
+  background-image: none;
+}
+.view, columnview, listview, list, entry, textview text, columnview header button, treeview.view header button {
+  background-color: #1e2a34;
+  color: #f1f6fa;
+}
+button {
+  background-color: #32414d;
+  background-image: none;
+  border-color: #525e68;
+  color: #f1f6fa;
+}
+button:hover { background-color: #3d4c58; }
+button.suggested-action, .view:selected, row:selected, listview > row:selected, columnview > listview > row:selected {
+  background-color: #8fd3ff;
+  background-image: none;
+  color: #1d2a34;
+}

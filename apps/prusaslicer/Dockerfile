@@ -10,7 +10,7 @@
 # The defaults are upstream.env's values, so a plain build builds the pinned image; the tests check they agree.
 ARG UPSTREAM_IMAGE=ghcr.io/linuxserver/baseimage-selkies
 ARG UPSTREAM_VERSION=debiantrixie
-ARG UPSTREAM_DIGEST=sha256:793fc3628ad6e089aecfd9f862de3ad5d9df05f1db783363c812f77d6541ccc3
+ARG UPSTREAM_DIGEST=sha256:8a46d5b8a7df3424f93f7a9296722d7ba02eb1e79e01a8b3a54fb05c829d2180
 
 # The web fonts for the desktop's page (Manrope, Sora, JetBrains Mono), from the fontsource packages.
 FROM node:22-alpine AS fonts
@@ -32,14 +32,14 @@ RUN npm pack --silent "@fontsource/manrope@${FONTSOURCE_VERSION}" "@fontsource/s
 # tests take the files it edits from (tests/run.sh builds this stage).
 FROM ${UPSTREAM_IMAGE}:${UPSTREAM_VERSION}@${UPSTREAM_DIGEST} AS prepared
 # The system's updates; a new date brings newer ones in (common/updates.sh).
-ARG OS_UPDATES=2026-12-28
+ARG OS_UPDATES=2026-12-29
 COPY common/updates.sh /tmp/updates.sh
 RUN sh /tmp/updates.sh python3-setuptools && rm /tmp/updates.sh
 ENV START_DOCKER=false
 ARG APP_PACKAGE_VERSION=2.9.2+dfsg-1
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
-      "prusa-slicer=${APP_PACKAGE_VERSION}" firefox-esr fonts-manrope fonts-jetbrains-mono \
+      "prusa-slicer=${APP_PACKAGE_VERSION}" firefox-esr fonts-manrope fonts-jetbrains-mono nftables \
  && fc-cache -f \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/* /var/tmp/* /tmp/*
@@ -52,10 +52,13 @@ COPY apps/prusaslicer /tmp/ahi/apps/prusaslicer
 COPY --from=fonts /fonts /tmp/ahi/common/files/dashboard/fonts
 RUN python3 /tmp/ahi/apps/prusaslicer/convert.py / && rm -rf /tmp/ahi
 COPY LICENSE LICENSES apps/prusaslicer/NOTICE /usr/share/doc/openprinthq-prusaslicer/
-ENV DASHBOARD=artisanhub-dashboard \
+ENV SELKIES_WEB_ROOT=/usr/share/selkies/artisanhub-dashboard \
+    SELKIES_COLOR_SCHEME=dark \
+    GTK_THEME=ArtisanHub \
+    PIXELFLUX_WAYLAND=true \
+    DASHBOARD=artisanhub-dashboard \
     TITLE=PrusaSlicer \
     NO_GAMEPAD=true \
-    PIXELFLUX_WAYLAND=true \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
     BROWSER=/usr/local/bin/ahi-open-url
 EXPOSE 3001

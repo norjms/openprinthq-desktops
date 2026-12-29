@@ -8,7 +8,8 @@ the works below, each under its own licence, which the repository and the image 
 linuxserver.io docker-baseimage-selkies
   https://github.com/linuxserver/docker-baseimage-selkies
   Copyright (C) linuxserver.io. GNU General Public License, version 3 (LICENSE).
-  The image's base and its start-up scripts are linuxserver.io's; common/restyle.py adds to them as described in it. The repository's own files are offered under the same licence, GPL-3.0 (LICENSE).
+  The image's base and its start-up scripts are linuxserver.io's; common/restyle.py adds to them as described
+  in it. The repository's own files are offered under the same licence, GPL-3.0 (LICENSE).
 
 Selkies
   https://github.com/selkies-project/selkies

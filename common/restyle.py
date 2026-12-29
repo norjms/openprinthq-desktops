@@ -9,6 +9,8 @@ the desktop around the app change, and only where they are read from files at ru
    dialogs are part of that page). init-ahi-dashboard writes the page's install colours at each start.
 2. GTK 3: the theme "ArtisanHub" (Adwaita dark under the openprinthq-ui colours), Manrope as the font. Selkies 2
    manages the windows itself and reads no theme; each image locks it to its dark scheme (SELKIES_COLOR_SCHEME).
+   It writes its own GTK settings into the person's folder at each start, so each image also sets GTK_THEME, which
+   stands above them.
 3. The browser: web addresses the app opens go to the desktop's Firefox, through ahi-open-url.
 4. The start-up steps every app shares (common/files/s6): the app's own settings (init-ahi-app, from
    /etc/ahi/app.env), Files, the page, the browser and the farm's inbox.

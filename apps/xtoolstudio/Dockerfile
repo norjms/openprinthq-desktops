@@ -68,6 +68,7 @@ RUN python3 /tmp/ahi/apps/xtoolstudio/convert.py / && rm -rf /tmp/ahi
 COPY LICENSE LICENSES apps/xtoolstudio/NOTICE /usr/share/doc/openprinthq-xtoolstudio/
 ENV SELKIES_WEB_ROOT=/usr/share/selkies/artisanhub-dashboard \
     SELKIES_COLOR_SCHEME=dark \
+    GTK_THEME=ArtisanHub \
     PIXELFLUX_WAYLAND=true \
     DASHBOARD=artisanhub-dashboard \
     TITLE="xTool Studio" \

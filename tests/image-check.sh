@@ -3,6 +3,7 @@
 set -euo pipefail
 test "$SELKIES_WEB_ROOT" = /usr/share/selkies/artisanhub-dashboard
 test "$SELKIES_COLOR_SCHEME" = dark
+test "$GTK_THEME" = ArtisanHub
 d=/usr/share/selkies/artisanhub-dashboard
 grep -q "ahi/ahi-dashboard.css" $d/index.html
 for f in manrope-latin-400-normal manrope-latin-600-normal sora-latin-500-normal jetbrains-mono-latin-400-normal; do

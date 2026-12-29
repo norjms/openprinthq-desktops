@@ -48,6 +48,7 @@ RUN python3 /tmp/ahi/apps/bambustudio/convert.py / && rm -rf /tmp/ahi
 COPY LICENSE LICENSES apps/bambustudio/NOTICE /usr/share/doc/openprinthq-bambustudio/
 ENV SELKIES_WEB_ROOT=/usr/share/selkies/artisanhub-dashboard \
     SELKIES_COLOR_SCHEME=dark \
+    GTK_THEME=ArtisanHub \
     PIXELFLUX_WAYLAND=true \
     DASHBOARD=artisanhub-dashboard \
     TITLE="Bambu Studio" \

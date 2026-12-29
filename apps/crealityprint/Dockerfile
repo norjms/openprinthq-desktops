@@ -66,6 +66,7 @@ RUN python3 /tmp/ahi/apps/crealityprint/convert.py / && rm -rf /tmp/ahi
 COPY LICENSE LICENSES apps/crealityprint/NOTICE /usr/share/doc/openprinthq-crealityprint/
 ENV SELKIES_WEB_ROOT=/usr/share/selkies/artisanhub-dashboard \
     SELKIES_COLOR_SCHEME=dark \
+    GTK_THEME=ArtisanHub \
     PIXELFLUX_WAYLAND=true \
     DASHBOARD=artisanhub-dashboard \
     TITLE="Creality Print" \

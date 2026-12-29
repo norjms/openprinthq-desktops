@@ -122,6 +122,7 @@ class EachApp(unittest.TestCase):
         self.assertIn(f"<title>{title}</title>", index)
         self.assertIn("./ahi/ahi-dashboard.css", index)
         self.assertTrue((root / "usr/share/themes/ArtisanHub/gtk-3.0/gtk.css").is_file())
+        self.assertTrue((root / "usr/share/themes/ArtisanHub/gtk-4.0/gtk.css").is_file())
         gtk = (root / restyle.GTK_SETTINGS).read_text().splitlines()
         self.assertEqual(gtk[0], "[Settings]")
         for key, value in restyle.GTK_OURS.items():

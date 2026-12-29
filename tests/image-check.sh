@@ -10,6 +10,7 @@ for f in manrope-latin-400-normal manrope-latin-600-normal sora-latin-500-normal
   test -s $d/ahi/fonts/$f.woff2
 done
 test -s /usr/share/themes/ArtisanHub/gtk-3.0/gtk.css
+test -s /usr/share/themes/ArtisanHub/gtk-4.0/gtk.css
 grep -q "^gtk-theme-name=ArtisanHub$" /etc/gtk-3.0/settings.ini
 test "$(grep -c '^gtk-theme-name=' /etc/gtk-3.0/settings.ini)" = 1
 fc-list : family | grep -i manrope > /dev/null

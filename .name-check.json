@@ -13,7 +13,9 @@
     "\"ArtisanHub\" is added",
     "artisanhub-dashboard",
     "theme \"ArtisanHub\"",
-    "\"gtk-theme-name\": \"ArtisanHub\""
+    "\"gtk-theme-name\": \"ArtisanHub\"",
+    "GTK_THEME=ArtisanHub",
+    "GTK_THEME\" = ArtisanHub"
   ],
   "allow_until_renamed": [
     "(github\\.com/|ghcr\\.io/)?norjms/artisan-?hub[A-Za-z0-9_.-]*",

@@ -9,8 +9,8 @@
 # The defaults are upstream.env's values, so a plain "docker build -f apps/orcaslicer/Dockerfile ." builds the pinned image; the tests
 # check the two agree.
 ARG ORCASLICER_IMAGE=lscr.io/linuxserver/orcaslicer
-ARG ORCASLICER_VERSION=v2.5.5-ls61
-ARG ORCASLICER_DIGEST=sha256:b1a592bfb9a52bca6b5d7bbe01ee6c57531f0a5840bed88d967559f67472e159
+ARG ORCASLICER_VERSION=v2.5.5-ls62
+ARG ORCASLICER_DIGEST=sha256:85b8e12bc4ee89e4a6bf39dfb6f336586e9a9f06eb1bfddc22d907cc9ed47066
 
 # The web fonts for the desktop's page (Manrope, Sora, JetBrains Mono), from the fontsource packages.
 FROM node:22-alpine AS fonts

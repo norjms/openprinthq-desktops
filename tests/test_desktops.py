@@ -178,6 +178,10 @@ class EachApp(unittest.TestCase):
         own = REPO / "apps/xtoolstudio/root"
         self.assertTrue(os.access(own / "etc/ahi/wine-before-start", os.X_OK))
         self.assertTrue((own / "usr/local/lib/ahi/xtool_consent.py").is_file())
+        # Its window stays white under Wine unless it draws in its own process, and the desktop's title bar must not
+        # cover the one it draws itself (OPHQ-156).
+        self.assertIn("--in-process-gpu", env_file(REPO / "apps/xtoolstudio/app.env")["WINE_APP_ARGS"].split())
+        self.assertIn("/v Decorated /t REG_SZ /d N", (own / "etc/ahi/wine-before-start").read_text())
 
     def test_each_missing_file_stops_the_conversion(self):
         for app in app_names():

@@ -102,6 +102,14 @@ take their files from, then converted in the last stage (`apps/prusaslicer`).
 CI runs the same for every folder under `apps/`. The OpenPrintHQ release build publishes an app as
 `ghcr.io/norjms/openprinthq-<app>` with its `desktop-<app>` target.
 
+## The user guide
+
+**Every change works out what the user guide needs, in the same work.** The guide's chapters are `docs/guide*.md` in
+[openprinthq](https://github.com/norjms/openprinthq), shown under Help in the hub and at
+[openprinthq.com/guide](https://openprinthq.com/guide/). When people can see a change (an app that is new or gone, a button, how an app opens or saves), update the chapter about slicers and maker apps
+and its picture there with a pull request of its own, and link it under "User guide" in this one. When the guide needs
+nothing, say why there.
+
 ## Tests
 
 ```

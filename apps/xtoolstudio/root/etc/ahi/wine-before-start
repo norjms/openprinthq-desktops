@@ -1,4 +1,16 @@
 #!/usr/bin/env bash
-# OpenPrintHQ: xTool Studio's first-run questions, before common/wine/ahi-wine-app starts it (its own windows for
-# them open blank under Wine). Exits 0 to start xTool Studio, 1 when the person has not agreed.
+# OpenPrintHQ: xTool Studio's steps before common/wine/ahi-wine-app starts it. Exits 0 to start xTool Studio, 1 when
+# the person has not agreed to xTool's terms.
+#
+#   wine-before-start <wine app data folder>
+set -uo pipefail
+
+# xTool Studio draws its own title bar, with its project tabs and window buttons in it. The desktop's title bar would
+# cover the top half of that, so Wine asks for none. Once per desktop.
+if [[ ! -f "$1/own-title-bar" ]] &&
+  timeout 60 wine reg add 'HKCU\Software\Wine\X11 Driver' /v Decorated /t REG_SZ /d N /f > /dev/null 2>&1; then
+  touch "$1/own-title-bar"
+fi
+
+# Its first-run questions (its own windows for them open blank under Wine).
 exec python3 /usr/local/lib/ahi/xtool_consent.py "$1"
